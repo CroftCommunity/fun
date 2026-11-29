@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "fun.croft.ing \u2014 the Croft games pond. A determinism-first, local-first game shelf (Rust cores compiled to wasm, vanilla TS slide-out drawer UI).",
+  "description": "fun.croft.ing — the Croft games pond. A determinism-first, local-first game shelf (Rust cores compiled to wasm, vanilla TS slide-out drawer UI).",
   "engines": {
     "node": ">=22 <23"
   },
@@ -42,7 +42,8 @@
     "vitest": "^2.1.8"
   },
   "dependencies": {
-    "@mlc-ai/web-llm": "^0.2.84"
+    "@mlc-ai/web-llm": "^0.2.84",
+    "croft-pwa": "github:CroftCommunity/croft-pwa#6005f12"
   },
   "overrides": {
     "playwright-core": "1.61.1"
