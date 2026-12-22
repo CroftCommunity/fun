@@ -1,0 +1,335 @@
+{
+  "v": 1,
+  "app": "fun",
+  "origins": [
+    "https://fun.croft.ing"
+  ],
+  "grain": "day",
+  "metrics": {
+    "page_home": {
+      "type": "page",
+      "expires": "2027-12-31",
+      "disclosure": "That the games shelf was opened"
+    },
+    "page_how_to": {
+      "type": "page",
+      "expires": "2027-12-31",
+      "disclosure": "That a How to play page was opened (not which game's)"
+    },
+    "page_usage": {
+      "type": "page",
+      "expires": "2027-12-31",
+      "disclosure": "That this Usage data page was opened"
+    },
+    "feature_solitaire_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Solitaire was opened"
+    },
+    "feature_solitaire_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Solitaire was started"
+    },
+    "feature_solitaire_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Solitaire was played to its end (not whether it was won, or the score)"
+    },
+    "feature_trio_tumble_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Trio Tumble was opened"
+    },
+    "feature_trio_tumble_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Trio Tumble was started"
+    },
+    "feature_trio_tumble_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Trio Tumble was played to its end (not whether it was won, or the score)"
+    },
+    "feature_bubble_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Bubble was opened"
+    },
+    "feature_bubble_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Bubble was started"
+    },
+    "feature_bubble_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Bubble was played to its end (not whether it was won, or the score)"
+    },
+    "feature_wyrdle_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Wyrdle was opened"
+    },
+    "feature_wyrdle_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Wyrdle was started"
+    },
+    "feature_wyrdle_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Wyrdle was played to its end (not whether it was won, or the score)"
+    },
+    "feature_2048_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That 2048 was opened"
+    },
+    "feature_2048_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of 2048 was started"
+    },
+    "feature_2048_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of 2048 was played to its end (not whether it was won, or the score)"
+    },
+    "feature_drop4_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Drop 4 was opened"
+    },
+    "feature_drop4_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Drop 4 was started"
+    },
+    "feature_drop4_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Drop 4 was played to its end (not whether it was won, or the score)"
+    },
+    "feature_othello_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Othello was opened"
+    },
+    "feature_othello_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Othello was started"
+    },
+    "feature_othello_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Othello was played to its end (not whether it was won, or the score)"
+    },
+    "feature_checkers_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Checkers was opened"
+    },
+    "feature_checkers_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Checkers was started"
+    },
+    "feature_checkers_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Checkers was played to its end (not whether it was won, or the score)"
+    },
+    "feature_dots_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Dots and Boxes was opened"
+    },
+    "feature_dots_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Dots and Boxes was started"
+    },
+    "feature_dots_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Dots and Boxes was played to its end (not whether it was won, or the score)"
+    },
+    "feature_furrow_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Furrow was opened"
+    },
+    "feature_furrow_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Furrow was started"
+    },
+    "feature_furrow_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Furrow was played to its end (not whether it was won, or the score)"
+    },
+    "feature_align_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Align was opened"
+    },
+    "feature_align_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Align was started"
+    },
+    "feature_align_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Align was played to its end (not whether it was won, or the score)"
+    },
+    "feature_blockdoku_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Blockdoku was opened"
+    },
+    "feature_blockdoku_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Blockdoku was started"
+    },
+    "feature_blockdoku_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Blockdoku was played to its end (not whether it was won, or the score)"
+    },
+    "feature_looseends_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Loose Ends was opened"
+    },
+    "feature_looseends_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Loose Ends was started"
+    },
+    "feature_looseends_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Loose Ends was played to its end (not whether it was won, or the score)"
+    },
+    "feature_mahjong_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Mahjong was opened"
+    },
+    "feature_mahjong_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Mahjong was started"
+    },
+    "feature_mahjong_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Mahjong was played to its end (not whether it was won, or the score)"
+    },
+    "feature_color_sort_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Color Sort was opened"
+    },
+    "feature_color_sort_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Color Sort was started"
+    },
+    "feature_color_sort_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Color Sort was played to its end (not whether it was won, or the score)"
+    },
+    "feature_orchard_drop_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Orchard Drop was opened"
+    },
+    "feature_orchard_drop_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Orchard Drop was started"
+    },
+    "feature_orchard_drop_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Orchard Drop was played to its end (not whether it was won, or the score)"
+    },
+    "feature_cribbage_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Cribbage was opened"
+    },
+    "feature_cribbage_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Cribbage was started"
+    },
+    "feature_cribbage_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Cribbage was played to its end (not whether it was won, or the score)"
+    },
+    "feature_chess_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That Chess was opened"
+    },
+    "feature_chess_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of Chess was started"
+    },
+    "feature_chess_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of Chess was played to its end (not whether it was won, or the score)"
+    },
+    "time_load": {
+      "type": "timing",
+      "expires": "2027-12-31",
+      "disclosure": "How long a page took to finish loading, as one of seven broad ranges"
+    },
+    "time_fcp": {
+      "type": "timing",
+      "expires": "2027-12-31",
+      "disclosure": "How long until something first appeared on a page, as one of seven broad ranges"
+    },
+    "time_lcp": {
+      "type": "timing",
+      "expires": "2027-12-31",
+      "disclosure": "How long until the largest part of a page appeared, as one of seven broad ranges"
+    },
+    "active_place": {
+      "type": "place",
+      "expires": "2027-12-31",
+      "disclosure": "That the app was used on a given day, and in which of seventeen parts of the world, taken from this device's time zone setting (never from its address)"
+    },
+    "active_browser": {
+      "type": "browser",
+      "expires": "2027-12-31",
+      "disclosure": "That the app was used on a given day, and in which kind of browser (Chrome, Safari, Firefox, Edge or another), with no version"
+    },
+    "active_engine": {
+      "type": "engine",
+      "expires": "2027-12-31",
+      "disclosure": "That the app was used on a given day, and on which browser engine (Chromium, WebKit, Gecko or another), with no version"
+    },
+    "active_system": {
+      "type": "system",
+      "expires": "2027-12-31",
+      "disclosure": "That the app was used on a given day, and on which kind of system (Android, iOS, Windows, macOS, Linux or another), with no version"
+    },
+    "active_device": {
+      "type": "device",
+      "expires": "2027-12-31",
+      "disclosure": "That the app was used on a given day, and whether on a phone, a tablet or a desktop"
+    }
+  }
+}

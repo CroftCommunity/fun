@@ -12,6 +12,7 @@
 //! re-verifies before it displays.
 
 import type { GameModule, GameServices } from "../../contract.js";
+import type { PlayService } from "../../usage/play.js";
 import type { GameFrame, GameFrameSpec } from "../../game-frame.js";
 import type { SettingRow } from "../../settings-sheet.js";
 import { dayIndexUTC } from "../share.js";
@@ -118,6 +119,7 @@ export function orchardDropModule(): GameModule {
   // ---------- DOM ----------
   const status = el("p", { class: "sol-status", role: "status", "aria-live": "polite" });
   let gf: GameFrame | null = null;
+  let play: PlayService | undefined;
   let toasted = false;
   /** The last stats the meters showed — the loop syncs every frame; the frame is told only on a change. */
   let shown = "";
@@ -157,6 +159,7 @@ export function orchardDropModule(): GameModule {
     declareIfChanged();
     if (w.over && !over) {
       over = true;
+      play?.ended();
       finish();
     }
   }
@@ -311,7 +314,8 @@ export function orchardDropModule(): GameModule {
     declare();
   };
 
-  async function start(next: "daily" | "free"): Promise<void> {
+  /** `counted` is false for the crate behind a shared result, which nobody asked to play. */
+  async function start(next: "daily" | "free", counted = true): Promise<void> {
     if (!binding) return;
     mode = next;
     chosenMode = next;
@@ -324,6 +328,7 @@ export function orchardDropModule(): GameModule {
           ? binding.dailySeed(dayIndexUTC(new Date()))
           : BigInt(Math.floor(Math.random() * 0xffffffff));
     binding.newGame(seed);
+    if (counted) play?.began();
     startedAt = performance.now();
     extraTicks = 0;
     aimX = CRATE_W / 2;
@@ -344,6 +349,7 @@ export function orchardDropModule(): GameModule {
     mount(container: HTMLElement, services?: GameServices): void {
       host = container;
       gf = services?.frame ?? null;
+      play = services?.play;
       disposed = false;
       declare();
 
@@ -416,7 +422,7 @@ export function orchardDropModule(): GameModule {
         const shared = params.get("r");
         // A `?seed=` deep link is a free-play run of that seed, as on every other
         // shelf game; the daily is the day's seed and nothing else.
-        await start(params.get("seed") !== null ? "free" : chosenMode);
+        await start(params.get("seed") !== null ? "free" : chosenMode, shared === null);
         if (shared !== null) await openShared(shared);
         // No `prefers-reduced-motion` branch: in this game the motion IS the
         // game. There is no decorative animation to strip, and a still crate

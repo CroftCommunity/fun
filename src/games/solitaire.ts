@@ -6,6 +6,7 @@
 //! record shown on a verification-forward result screen, shareable via `?r=`.
 
 import type { GameModule, GameServices } from "../contract.js";
+import type { PlayService } from "../usage/play.js";
 import type { GameFrame, GameFrameSpec } from "../game-frame.js";
 import type { Progress } from "../progress.js";
 import type { SettingRow } from "../settings-sheet.js";
@@ -242,6 +243,7 @@ export function solitaireModule(): GameModule {
   let pack: DealPack | null = null;
   let container: HTMLElement | null = null;
   let frame: GameFrame | null = null;
+  let play: PlayService | undefined;
   let pendingResume: Progress | null = null;
   let disposed = false;
 
@@ -914,6 +916,7 @@ export function solitaireModule(): GameModule {
   function render(focusBoard = false): void {
     if (disposed || !container || !game) return;
     if (game.isWon()) {
+      play?.ended();
       void presentResult("won");
       return;
     }
@@ -952,6 +955,7 @@ export function solitaireModule(): GameModule {
     moveCount = 0;
     setStatus("");
     game.newGame(seed);
+    play?.began();
     exposeHook();
     render();
   }
@@ -968,6 +972,7 @@ export function solitaireModule(): GameModule {
     hint = null;
     seed = typeof rec.seed === "string" ? BigInt(rec.seed) : randomSeed();
     game.newGame(seed);
+    play?.resumed();
     moveCount = 0;
     for (const m of Array.isArray(rec.moves) ? (rec.moves as SolMove[]) : []) {
       if (game.play(m) !== "applied") break;
@@ -1036,6 +1041,7 @@ export function solitaireModule(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       frame = services?.frame ?? null;
+      play = services?.play;
       disposed = false;
       // Hints on/off is an "Every game" row of the frame's sheet; it relabels this
       // game's verb, so re-render when it changes.

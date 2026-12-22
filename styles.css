@@ -60,6 +60,15 @@ body {
 .chrome-header .theme-toggle {
   margin-left: auto;
 }
+/* The reading pages (src/content-page.ts): both controls clear the tap floor. */
+#app > .chrome-header .newtab,
+#app > .chrome-header .theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
@@ -1796,6 +1805,32 @@ body:has(> .play-area > .gf) {
   margin-top: 0;
   font-family: var(--font-display);
   font-weight: 600;
+}
+/* --- the shelf's footer, and the Usage data page (the panel's own rules: croft-pwa/tally) --- */
+.site-foot {
+  padding: 0 1.5rem 1.5rem;
+  text-align: center;
+}
+.site-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  color: var(--link);
+}
+.usage-button {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+.usage-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.usage-note {
+  color: var(--ink-muted);
 }
 /* The game's whole name, on a page that has room for it. Tiles and the drawer
    show the short title; see src/contract.ts `subtitle`. */

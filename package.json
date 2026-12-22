@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "fun.croft.ing \u2014 the Croft games pond. A determinism-first, local-first game shelf (Rust cores compiled to wasm, vanilla TS slide-out drawer UI).",
+  "description": "fun.croft.ing — the Croft games pond. A determinism-first, local-first game shelf (Rust cores compiled to wasm, vanilla TS slide-out drawer UI).",
   "engines": {
     "node": ">=22 <23"
   },
@@ -24,6 +24,7 @@
     "test:rust": "bash tools/rust-gate.sh",
     "test": "npm run test:rust && npm run test:xbuild && npm run test:binding && npm run typecheck && npm run lint && npm run unit && npm run build",
     "gate": "bash tools/stale-shots.sh && npm run test && npm run e2e",
+    "usage:list": "node tools/usage-list.mjs",
     "intake": "node tools/intake.mjs",
     "test:xbuild": "bash crates/xbuild/run.sh",
     "test:binding": "bash crates/solitaire-wasm/run.sh"
@@ -42,7 +43,8 @@
     "vitest": "^2.1.8"
   },
   "dependencies": {
-    "@mlc-ai/web-llm": "^0.2.84"
+    "@mlc-ai/web-llm": "^0.2.84",
+    "croft-pwa": "github:CroftCommunity/croft-pwa#38c96da"
   },
   "overrides": {
     "playwright-core": "1.61.1"

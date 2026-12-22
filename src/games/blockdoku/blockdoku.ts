@@ -8,6 +8,7 @@
 //! shown, shareable via `?r=`.
 
 import type { GameModule, GameServices } from "../../contract.js";
+import type { PlayService } from "../../usage/play.js";
 import type { GameFrame, GameFrameSpec } from "../../game-frame.js";
 import type { Progress } from "../../progress.js";
 import type { SettingRow } from "../../settings-sheet.js";
@@ -231,6 +232,7 @@ export function blockdokuModule(): GameModule {
   let verifier: Blockdoku | null = null;
   let container: HTMLElement | null = null;
   let frame: GameFrame | null = null;
+  let play: PlayService | undefined;
   let pendingResume: Progress | null = null;
   let disposed = false;
   let hinted = false;
@@ -641,6 +643,8 @@ export function blockdokuModule(): GameModule {
 
   const presentResult = async (): Promise<void> => {
     if (!container || !game) return;
+    if (game.isOver()) play?.ended();
+    declare(); // the end is saved as an end, or the front door offers Continue on it
     const env = game.outcome(declareAssistanceEnabled()) as BlockdokuEnvelope;
     recordBest(config.difficulty, env.payload.score ?? 0);
     container.replaceChildren(el("div", { class: "sol-loading" }, "Preparing your verifiable result…"));
@@ -701,6 +705,7 @@ export function blockdokuModule(): GameModule {
     hinted = false;
     setStatus("");
     game.newGame(base, config);
+    play?.began();
     exposeHook();
     render();
   }
@@ -716,6 +721,7 @@ export function blockdokuModule(): GameModule {
     chosenDifficulty = config.difficulty;
     if (typeof rec.packed !== "string") return;
     game.newGamePacked(BigInt(rec.packed));
+    play?.resumed();
     for (const m of Array.isArray(rec.moves) ? (rec.moves as MoveView[]) : []) {
       if (game.playPlace(m.slot, m.row, m.col) !== "applied") break;
     }
@@ -777,6 +783,7 @@ export function blockdokuModule(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       frame = services?.frame ?? null;
+      play = services?.play;
       disposed = false;
       frame?.onSettingsChange(() => render()); // Hints flips the verb
       declare();

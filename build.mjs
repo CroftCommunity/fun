@@ -9,6 +9,7 @@ import { GAME_PAGES as registryPages, readRegistryTitles } from "./tools/registr
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readTallyEndpoint } from "croft-pwa/tally";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, "dist");
@@ -22,6 +23,9 @@ const dist = join(root, "dist");
 // the caller sets FUN_DEV_GAMES=1 — the unit and e2e runs do; the deploy build does
 // not. Substituted into the bundle as a literal so the browser never touches `process`.
 const DEV_GAMES = process.env.FUN_DEV_GAMES === "1";
+// Where the published site sends its usage reports (src/usage/app.ts). Unset for every build
+// but the main-branch deploy; the library refuses a value that is not a receiver's address.
+const TALLY = readTallyEndpoint(process.env.TALLY_ENDPOINT);
 const REGISTRY_SOURCE = await readFile(join(root, "src/registry.ts"), "utf8");
 const TITLES = readRegistryTitles(REGISTRY_SOURCE, { devGames: DEV_GAMES });
 const GAME_PAGES = ["", ...registryPages(REGISTRY_SOURCE, { devGames: DEV_GAMES })];
@@ -60,7 +64,7 @@ await rm(dist, { recursive: true, force: true });
 await mkdir(dist, { recursive: true });
 
 await build({
-  entryPoints: [join(root, "src/main.ts"), join(root, "src/how-to-page.ts")],
+  entryPoints: [join(root, "src/main.ts"), join(root, "src/how-to-page.ts"), join(root, "src/usage-page.ts")],
   bundle: true,
   format: "esm",
   target: "es2022",
@@ -68,7 +72,10 @@ await build({
   sourcemap: true,
   outdir: dist,
   entryNames: "[name]",
-  define: { "process.env.FUN_DEV_GAMES": JSON.stringify(DEV_GAMES ? "1" : "") },
+  define: {
+    "process.env.FUN_DEV_GAMES": JSON.stringify(DEV_GAMES ? "1" : ""),
+    __TALLY_ENDPOINT__: JSON.stringify(TALLY.endpoint),
+  },
 });
 // esbuild names outputs after their entry file; rename to the referenced names.
 async function rename(from, to) {
@@ -81,6 +88,7 @@ async function rename(from, to) {
 }
 await rename("main.js", "app.js");
 await rename("how-to-page.js", "how-to.js");
+await rename("usage-page.js", "usage.js");
 
 // Embedded WebLLM runtime — a SEPARATE bundle at /vendor/webllm.js so the
 // experimental local-AI opponent's library ships from our own origin (never a
@@ -116,7 +124,9 @@ await build({
 // has already set [data-theme] by the time this loads.
 const tokensCss = await readFile(join(root, "tokens.css"), "utf8");
 const stylesCss = await readFile(join(root, "styles.css"), "utf8");
-await writeFile(join(dist, "styles.css"), `${tokensCss}\n${stylesCss}`);
+// The usage panel's own layout comes with the library; the shelf's rules follow and win.
+const panelCss = await readFile(fileURLToPath(import.meta.resolve("croft-pwa/tally/panel.css")), "utf8");
+await writeFile(join(dist, "styles.css"), `${tokensCss}\n${panelCss}\n${stylesCss}`);
 if (await exists(join(root, "CNAME"))) await cp(join(root, "CNAME"), join(dist, "CNAME"));
 
 // The solitaire wasm binding (built by `npm run build:wasm` with the rustup
@@ -285,6 +295,10 @@ await writeFile(
 );
 await cp(join(root, "client-metadata.json"), join(dist, "client-metadata.json"));
 
+// What the shelf counts, published as plain data (tests/usage-registry.test.ts holds the
+// file to src/usage/registry.ts, which is what the pages count by).
+await cp(join(root, "tally-registry.json"), join(dist, "tally-registry.json"));
+
 // The shared "How to play" page (reads ?game=<id>).
 await mkdir(join(dist, "how-to"), { recursive: true });
 await writeFile(
@@ -292,7 +306,14 @@ await writeFile(
   page({ title: "Croft · fun — how to play", base: "/", script: "how-to.js", appDiv: true }),
 );
 
-console.log(`built app.js + how-to.js + ${GAME_PAGES.length + 1} pages -> dist/`);
+// What the shelf counts, and turning sharing off.
+await mkdir(join(dist, "usage"), { recursive: true });
+await writeFile(
+  join(dist, "usage", "index.html"),
+  page({ title: "Croft · fun — usage data", base: "/", script: "usage.js", appDiv: true }),
+);
+
+console.log(`built app.js + how-to.js + usage.js + ${GAME_PAGES.length + 2} pages -> dist/`);
 
 /**
  * A built artifact (a wasm module, a daily pack) is missing. Locally that is a note — a developer working on one

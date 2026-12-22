@@ -9,6 +9,7 @@
 //! via `?r=`.
 
 import type { GameModule, GameServices } from "../../contract.js";
+import type { PlayService } from "../../usage/play.js";
 import type { GameFrame, GameFrameSpec } from "../../game-frame.js";
 import type { Progress } from "../../progress.js";
 import type { SettingRow } from "../../settings-sheet.js";
@@ -318,6 +319,7 @@ export function bubbleModule(): GameModule {
   let mode: BoardSource = "daily";
   let seed = 0n;
   let frame: GameFrame | null = null;
+  let play: PlayService | undefined;
   let pendingResume: Progress | null = null;
   /** Every angle fired this game, in order — the progress record; the outcome carries the same list. */
   let moves: number[] = [];
@@ -1035,6 +1037,7 @@ export function bubbleModule(): GameModule {
 
   const presentResult = async (): Promise<void> => {
     if (!container || !game) return;
+    if (gameOver()) play?.ended();
     if (isLevels()) {
       const env = game.levelOutcome(declareAssistanceEnabled()) as BubbleEnvelope;
       const level = game.levelBoard().level;
@@ -1131,6 +1134,7 @@ export function bubbleModule(): GameModule {
       (nextMode === "daily" ? BigInt(game.dailySeed(dayIndexUTC(new Date()))) : randomSeed());
     if (isLevels()) game.newLevelGame(seed);
     else game.newGame(seed);
+    play?.began();
     geom = game.geom();
     aim = clampAngle(90, geom);
     animating = false;
@@ -1148,6 +1152,7 @@ export function bubbleModule(): GameModule {
     seed = typeof rec.seed === "string" ? BigInt(rec.seed) : randomSeed();
     if (isLevels()) game.newLevelGame(seed);
     else game.newGame(seed);
+    play?.resumed();
     moves = [];
     for (const angle of Array.isArray(rec.moves) ? (rec.moves as unknown[]) : []) {
       if (typeof angle !== "number") break;
@@ -1216,6 +1221,7 @@ export function bubbleModule(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       frame = services?.frame ?? null;
+      play = services?.play;
       disposed = false;
       frame?.onSettingsChange(() => render()); // Hints flips the verb
       declare();

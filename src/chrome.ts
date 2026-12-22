@@ -8,6 +8,7 @@ import type { GameModule, PresentationMode } from "./contract.js";
 import { findGame, REGISTRY } from "./registry.js";
 import { applySkin, currentSkin, isDark, setSkin, siblingOf, togglePalette } from "./skins.js";
 import { renderHome } from "./home.js";
+import { siteFooter } from "./content-page.js";
 import { appearanceSpec } from "./appearance.js";
 import { currentSession, handleCallback, openSignIn, renderSignInControl } from "./signin/index.js";
 import { startMusic } from "./music.js";
@@ -34,6 +35,8 @@ import {
   resolveLayout,
   type ShelfState,
 } from "./shelf.js";
+import { countGame, countPage } from "./usage/app.js";
+import { createPlay } from "./usage/play.js";
 
 /** Test-facing handle to the running chrome. */
 export interface Chrome {
@@ -297,6 +300,8 @@ export function boot(root: HTMLElement = document.body): Chrome {
       buildShelfModel({ games: REGISTRY, state: readShelfState(), now, progress }),
       resolveLayout(readStored(LAYOUT_KEY), prefersLayoutFor(currentSkin())),
     );
+    root.querySelector(".site-foot")?.remove();
+    root.append(siteFooter());
   }
 
   // --- mount the current game / welcome ---
@@ -322,6 +327,7 @@ export function boot(root: HTMLElement = document.body): Chrome {
     // The home page. Was one sentence over an empty page; it is now the model
     // rendered in whichever layout is in force (M3).
     repaintHome();
+    countPage("page_home");
   } else if (!entry) {
     playArea.append(el("div", { class: "welcome" }, "Unknown game."));
   } else if (entry.status === "soon" || !entry.load) {
@@ -390,11 +396,13 @@ export function boot(root: HTMLElement = document.body): Chrome {
       onSheetStart: leaveSharedResult,
       menu: [
         { label: "How to play", href: `/how-to/?game=${entry.id}` },
+        { label: "Usage data", href: "/usage/" },
         { label: "Open in a new tab ↗", href: `/${entry.id}/`, newTab: true },
       ],
     });
     // The shelf records the LAND, poster or board (plan 5b's recorded decision).
     writeShelfState(noteOpened(readShelfState(), entry.id, new Date()));
+    countGame(entry.id, "opened");
 
     const game = entry;
     const theFrame = frame;
@@ -407,6 +415,7 @@ export function boot(root: HTMLElement = document.body): Chrome {
       mounted.mount(theFrame.mount, {
         mode,
         frame: theFrame,
+        play: createPlay((what) => countGame(game.id, what)),
         signIn: {
           current: () => {
             const s = currentSession();

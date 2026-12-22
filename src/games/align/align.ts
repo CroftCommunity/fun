@@ -9,6 +9,7 @@
 //! the engine's current tick. Nothing time-based ever decides the outcome.
 
 import type { GameModule, GameServices } from "../../contract.js";
+import type { PlayService } from "../../usage/play.js";
 import type { GameFrame, GameFrameSpec } from "../../game-frame.js";
 import type { SettingRow } from "../../settings-sheet.js";
 import { Align, type Action, type BoardView, type Cell, type SharedVerify } from "./align-wasm.js";
@@ -228,6 +229,9 @@ export function alignModule(): GameModule {
   let running = false;
   let paused = false;
   let gf: GameFrame | null = null;
+  let play: PlayService | undefined;
+  /** "End run" was pressed: the core ends the run the same way a full stack does. */
+  let gaveUp = false;
   let toasted = false;
   /** The last stats the meters showed — the loop renders every frame; the frame is told only on a change. */
   let shown = "";
@@ -503,6 +507,7 @@ export function alignModule(): GameModule {
 
   const endNow = (): void => {
     if (!game || game.isOver()) return;
+    gaveUp = true;
     game.input("Quit");
     setStatus("Ended.");
   };
@@ -701,6 +706,7 @@ export function alignModule(): GameModule {
 
   const presentResult = async (): Promise<void> => {
     if (!container || !game || !verifier) return;
+    if (game.isOver() && !gaveUp) play?.ended();
     const env = game.outcome(declareAssistanceEnabled()) as AlignEnvelope;
     const b = game.board();
     const stats = { pieces: 0, lines: b.lines, tspins: 0, aligns: 0, maxCombo: 0 };
@@ -753,6 +759,8 @@ export function alignModule(): GameModule {
       seedOverride ??
       (nextMode === "daily" ? BigInt(game.dailySeed(dayIndexUTC(new Date()))) : randomSeed());
     game.newGame(seed, modeId, startLevel);
+    gaveUp = false;
+    play?.began();
     chosenMode = chosenOf();
     hintCells = null;
     setStatus("");
@@ -787,6 +795,7 @@ export function alignModule(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       gf = services?.frame ?? null;
+      play = services?.play;
       disposed = false;
       gf?.onSettingsChange(() => {
         declare(); // Hints flips the verb

@@ -3,6 +3,7 @@
 //! standalone tab. Built once; every game implements this.
 
 import type { GameFrame } from "./game-frame.js";
+import type { PlayService } from "./usage/play.js";
 import type { Progress } from "./progress.js";
 import type { SettingRow } from "./settings-sheet.js";
 
@@ -20,6 +21,12 @@ export interface GameServices {
    * Absent only when a module is mounted outside the chrome (a unit test).
    */
   readonly frame?: GameFrame;
+  /**
+   * Usage counting (`src/usage/play.ts`): the game says when a board is dealt, put
+   * back or ended by its own rules, and the shelf decides what that counts as.
+   * Absent only when a module is mounted outside the chrome (a unit test).
+   */
+  readonly play?: PlayService;
   /**
    * The shelf's sign-in (src/signin): who is signed in, if anyone, and a way to
    * open the atmo-provider sheet — for a game's own offer after a solve

@@ -536,6 +536,24 @@ page (`/how-to/?game=<id>`). It follows the Croft user-guide pattern:
 - **Voice:** explain what a thing is FOR and **how you actually do it**. **Lead with
   the interaction model** — the first thing players ask is "do I drag or tap?".
 
+### Started and finished — the `play` service
+
+The shelf counts how often each game is started and finished (`src/usage/play.ts`). A game
+never counts anything itself. It says what happened to its board, through `services.play`,
+and the shelf decides what that counts as:
+
+| Say | When | What it counts |
+|---|---|---|
+| `began()` | a new board was dealt | a start |
+| `resumed()` | the player's own half-done board was put back | nothing |
+| `restarted()` | the same deal was started over | a start only if the last one had ended |
+| `ended()` | the game's own rules ended the board, won or lost | a finish, once per board |
+
+Giving up ("I'm done", "End run", "I'm stuck") says nothing: it is not an end. Say `ended()`
+as often as the end screen is drawn; only the first counts. Then call `declare()`, so the end
+is saved as an end and the front door does not offer Continue on it. `tests/usage-play.spec.ts`
+plays every shipped game through these, and fails for a game with no row.
+
 ## 8. Discipline — the gate
 
 - **TDD first**, always: the wiring test runs through the real entry point (the
@@ -939,6 +957,11 @@ Pin it with a `coachFor`-style unit test.
 
 ## New-game checklist (Tier-1 Croft-native)
 
+- [ ] Usage counts: a new game adds three names (`feature_<id>_opened`, `_started`, `_finished`). The receiver
+      learns them FIRST — copy the new list to croft-stack `tally/deploy/registries/fun.json` and converge it —
+      then `npm run usage:list` here. The gate fails until the list matches.
+      The game says `began()`, `resumed()` and `ended()` through `services.play` (§ "Started and
+      finished") and has a row in `tests/usage-play.spec.ts`.
 - [ ] Rust core + rules doc + golden vectors; native==wasm verified.
 - [ ] Raw C-ABI + serde-JSON binding (holds state, never panics) + typed TS wrapper.
 - [ ] `GameModule` + registry `status: "playable"`; own `/<id>/` URL; mounts in all modes.
@@ -1161,6 +1184,11 @@ first-party standard** everywhere except the one property the engine denies it.
 
 ## New-game checklist (Tier-3 engine-backed original — see §11)
 
+- [ ] Usage counts: a new game adds three names (`feature_<id>_opened`, `_started`, `_finished`). The receiver
+      learns them FIRST — copy the new list to croft-stack `tally/deploy/registries/fun.json` and converge it —
+      then `npm run usage:list` here. The gate fails until the list matches.
+      The game says `began()`, `resumed()` and `ended()` through `services.play` (§ "Started and
+      finished") and has a row in `tests/usage-play.spec.ts`.
 - [ ] Passes the inclusion filter (ours; engine is the only non-deterministic part; client-side/static + non-extractive; engine vendored/pinned/licensed with a CI drift check; honestly represented).
 - [ ] The **data/sim line** is visible in the directory structure, and the data side is named in the game's README.
 - [ ] Data side: TDD red-first, golden vectors, mutation testing triaged (equivalent vs real gap) per §8.
