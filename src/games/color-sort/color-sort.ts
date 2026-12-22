@@ -9,6 +9,7 @@
 //! instantly. Fruit icons are the colourblind guarantee.
 
 import type { GameModule, GameServices } from "../../contract.js";
+import type { PlayService } from "../../usage/play.js";
 import type { GameFrame, GameFrameSpec } from "../../game-frame.js";
 import type { Progress } from "../../progress.js";
 import {
@@ -272,6 +273,7 @@ export function colorSortModule(): GameModule {
   let skin: ColorSortSkin = colorSortSkin();
   let selected: number | null = null;
   let frame: GameFrame | null = null;
+  let play: PlayService | undefined;
   let signIn: GameServices["signIn"] | undefined;
   let pendingResume: Progress | null = null;
   let toasted = false;
@@ -500,6 +502,7 @@ export function colorSortModule(): GameModule {
       const last = pendingPour;
       pendingPour = null;
       if (last) celebrate(last.to, b);
+      play?.ended();
       if (!solveRecorded) {
         // Every solve counts toward the Daily gate; a daily also feeds the streak.
         solveRecorded = true;
@@ -679,6 +682,7 @@ export function colorSortModule(): GameModule {
   const doRestart = (): void => {
     if (!game) return;
     game.restart();
+    play?.restarted();
     celebrated = new Set();
     solveRecorded = false;
     selected = null;
@@ -839,6 +843,7 @@ export function colorSortModule(): GameModule {
     }
     seed = game.seed();
     applyMoves(moves);
+    play?.resumed();
     selected = null;
     setStatus("");
     persist();
@@ -858,7 +863,9 @@ export function colorSortModule(): GameModule {
     // Resume today's in-progress deal if the record holds it.
     const saved = savedGame();
     const today = saved && saved.mode === "daily" && saved.level === day && saved.seed === seed.toString() ? saved : null;
-    if (today && !today.solved) applyMoves(savedMoves(today));
+    const half = today && !today.solved ? savedMoves(today) : [];
+    applyMoves(half);
+    if (!today?.solved) play?.[half.length > 0 ? "resumed" : "began"]();
     selected = null;
     setStatus("");
     console.debug(`[color-sort] daily seed=${seed}`);
@@ -885,7 +892,9 @@ export function colorSortModule(): GameModule {
     solveRecorded = false;
     const saved = savedGame();
     // A solved level is not resumed — replaying its pours would land on the result again.
-    if (saved && saved.mode === "endless" && saved.level === level && saved.seed === seed.toString() && !saved.solved) applyMoves(savedMoves(saved));
+    const half = saved && saved.mode === "endless" && saved.level === level && saved.seed === seed.toString() && !saved.solved ? savedMoves(saved) : [];
+    applyMoves(half);
+    play?.[half.length > 0 ? "resumed" : "began"]();
     selected = null;
     setStatus("");
     console.debug(`[color-sort] endless level=${level} seed=${seed}`);
@@ -916,6 +925,7 @@ export function colorSortModule(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       frame = services?.frame ?? null;
+      play = services?.play;
       signIn = services?.signIn;
       disposed = false;
       skin = colorSortSkin();
@@ -968,6 +978,7 @@ export function colorSortModule(): GameModule {
           game.newSeed(Number(seedParam) >>> 0, 10, 2);
           seed = game.seed();
           selected = null;
+          play?.began();
           exposeHook();
           render();
           return;

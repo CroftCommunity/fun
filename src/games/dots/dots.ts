@@ -16,6 +16,7 @@
 //! finished match is a verifiable `pond-outcome` record, shareable via `?r=`.
 
 import type { GameModule, GameServices } from "../../contract.js";
+import type { PlayService } from "../../usage/play.js";
 import type { GameFrame, GameFrameSpec } from "../../game-frame.js";
 import type { Progress } from "../../progress.js";
 import type { SettingRow } from "../../settings-sheet.js";
@@ -276,6 +277,7 @@ export function dotsModule(): GameModule {
   let thinking = false;
   let prevOwners: number[] | null = null; // the boxes before this render, for the box beat
   let frame: GameFrame | null = null;
+  let play: PlayService | undefined;
   let pendingResume: Progress | null = null;
   let moves: number[] = [];
   let hinted = false;
@@ -769,6 +771,7 @@ export function dotsModule(): GameModule {
   const finish = (): void => {
     if (!game || !container) return;
     ending = true;
+    if (endedEarly === null) play?.ended();
     const board = game.board();
     const won = yourBoxes(board) > theirBoxes(board);
     // The fanfare sits BELOW the final board (rule 1 holds to the end).
@@ -819,6 +822,7 @@ export function dotsModule(): GameModule {
     lastHumanQuality = null;
     seed = seedOverride ?? randomSeed();
     game.newGame(seed);
+    play?.began();
     moves = [];
     prevOwners = null;
     hinted = false;
@@ -846,6 +850,7 @@ export function dotsModule(): GameModule {
     again = null;
     seed = typeof rec.seed === "string" ? BigInt(rec.seed) : randomSeed();
     game.newGame(seed);
+    play?.resumed();
     moves = [];
     prevOwners = null;
     for (const edge of Array.isArray(rec.moves) ? (rec.moves as unknown[]) : []) {
@@ -901,6 +906,7 @@ export function dotsModule(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       frame = services?.frame ?? null;
+      play = services?.play;
       disposed = false;
       level = dotsLevel();
       seat = dotsSeat();

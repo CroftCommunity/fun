@@ -6,6 +6,7 @@
 //! shown, shareable via `?r=`.
 
 import type { GameModule, GameServices } from "../../contract.js";
+import type { PlayService } from "../../usage/play.js";
 import type { GameFrame, GameFrameSpec } from "../../game-frame.js";
 import type { Progress } from "../../progress.js";
 import type { SettingRow } from "../../settings-sheet.js";
@@ -171,6 +172,7 @@ export function twenty48Module(): GameModule {
   let mode: BoardSource = "daily";
   let seed = 0n;
   let frame: GameFrame | null = null;
+  let play: PlayService | undefined;
   let pendingResume: Progress | null = null;
   /** Every slide applied this game, in order — the progress record; the outcome carries the same list. */
   let moves: Direction[] = [];
@@ -354,6 +356,7 @@ export function twenty48Module(): GameModule {
 
   const presentResult = async (): Promise<void> => {
     if (!container || !game) return;
+    if (gameOver()) play?.ended();
     const env = game.outcome(declareAssistanceEnabled()) as Twenty48Envelope;
     const bestTile = game.board().maxTile;
     container.replaceChildren(el("div", { class: "sol-loading" }, "Preparing your verifiable result…"));
@@ -396,6 +399,7 @@ export function twenty48Module(): GameModule {
       seedOverride ??
       (nextMode === "daily" ? BigInt(game.dailySeed(dayIndexUTC(new Date()))) : randomSeed());
     game.newGame(seed);
+    play?.began();
     moves = [];
     setStatus("");
     console.debug(`[2048] mount seed=${seed} mode=${mode}`);
@@ -410,6 +414,7 @@ export function twenty48Module(): GameModule {
     mode = chosenBoard = typeof p.setup.mode === "string" && p.setup.mode.startsWith("daily:") ? "daily" : "free";
     seed = typeof rec.seed === "string" ? BigInt(rec.seed) : randomSeed();
     game.newGame(seed);
+    play?.resumed();
     moves = [];
     toasted = true;
     for (const dir of Array.isArray(rec.moves) ? (rec.moves as unknown[]) : []) {
@@ -457,6 +462,7 @@ export function twenty48Module(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       frame = services?.frame ?? null;
+      play = services?.play;
       disposed = false;
       frame?.onSettingsChange(() => render()); // Hints flips the verb
       declare();

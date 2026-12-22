@@ -20,6 +20,7 @@
 //! A finished game is a verifiable `pond-outcome` record, shareable via `?r=`.
 
 import type { GameModule, GameServices } from "../../contract.js";
+import type { PlayService } from "../../usage/play.js";
 import type { GameFrame, GameFrameSpec } from "../../game-frame.js";
 import type { Progress } from "../../progress.js";
 import type { SettingRow } from "../../settings-sheet.js";
@@ -388,6 +389,7 @@ export function cribbageModule(): GameModule {
   let busy = false;
   let ending = false;
   let frame: GameFrame | null = null;
+  let play: PlayService | undefined;
   let pendingResume: Progress | null = null;
   /** Every code played this game, both seats, in order — the progress record. */
   let moves: number[] = [];
@@ -1023,6 +1025,7 @@ export function cribbageModule(): GameModule {
   const finish = (): void => {
     if (!game || !container) return;
     ending = true;
+    if (endedEarly === null) play?.ended();
     const v = game.view();
     const won = v.result === HUMAN;
     window.clearTimeout(recapTimer);
@@ -1075,6 +1078,7 @@ export function cribbageModule(): GameModule {
     resetBoard();
     seed = seedOverride ?? randomSeed();
     game.newGame(seed);
+    play?.began();
     moves = [];
     setStatus("");
     exposeHook();
@@ -1099,6 +1103,7 @@ export function cribbageModule(): GameModule {
     resetBoard();
     seed = typeof rec.seed === "string" ? BigInt(rec.seed) : randomSeed();
     game.newGame(seed);
+    play?.resumed();
     moves = [];
     for (const code of Array.isArray(rec.moves) ? (rec.moves as unknown[]) : []) {
       if (typeof code !== "number" || game.play(code) !== "applied") break;
@@ -1156,6 +1161,7 @@ export function cribbageModule(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       frame = services?.frame ?? null;
+      play = services?.play;
       disposed = false;
       level = cribbageLevel();
       frame?.onSettingsChange(() => render()); // Hints flips the verb

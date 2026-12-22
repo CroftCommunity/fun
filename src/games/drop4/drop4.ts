@@ -11,6 +11,7 @@
 //! chosen mark persist.
 
 import type { GameModule, GameServices } from "../../contract.js";
+import type { PlayService } from "../../usage/play.js";
 import type { GameFrame, GameFrameSpec } from "../../game-frame.js";
 import type { Progress } from "../../progress.js";
 import { beat, beatSound } from "../../beats.js";
@@ -302,6 +303,7 @@ export function drop4Module(): GameModule {
   let disposed = false;
   let thinking = false;
   let frame: GameFrame | null = null;
+  let play: PlayService | undefined;
   let pendingResume: Progress | null = null;
   let moves: number[] = [];
   let hinted = false;
@@ -768,6 +770,7 @@ export function drop4Module(): GameModule {
   const finish = (): void => {
     if (!game || !container) return;
     ending = true;
+    play?.ended();
     const board = game.board();
     const line = winLineNow(board);
     const label = outcomeLabel(board.result);
@@ -825,6 +828,7 @@ export function drop4Module(): GameModule {
     aiSay = null;
     seed = seedOverride ?? randomSeed();
     game.newGame(seed);
+    play?.began();
     moves = [];
     hinted = false;
     setStatus("");
@@ -848,6 +852,7 @@ export function drop4Module(): GameModule {
     hinted = true;
     seed = typeof rec.seed === "string" ? BigInt(rec.seed) : randomSeed();
     game.newGame(seed);
+    play?.resumed();
     moves = [];
     for (const col of Array.isArray(rec.moves) ? (rec.moves as unknown[]) : []) {
       if (typeof col !== "number" || !applyMove(col)) break;
@@ -894,6 +899,7 @@ export function drop4Module(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       frame = services?.frame ?? null;
+      play = services?.play;
       disposed = false;
       level = drop4Level();
       playerMark = drop4Mark();

@@ -35,6 +35,7 @@ import {
   type ShelfState,
 } from "./shelf.js";
 import { countGame, countPage } from "./usage/app.js";
+import { createPlay } from "./usage/play.js";
 
 /** Test-facing handle to the running chrome. */
 export interface Chrome {
@@ -399,6 +400,7 @@ export function boot(root: HTMLElement = document.body): Chrome {
       mounted.mount(theFrame.mount, {
         mode,
         frame: theFrame,
+        play: createPlay((what) => countGame(game.id, what)),
         signIn: {
           current: () => {
             const s = currentSession();

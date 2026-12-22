@@ -10,6 +10,11 @@ Contexts: shelf · mahjong · looseends · color-sort · align · 2048 · bubble
 Started 2026-08-29; the August entries below are the landings of that month, and everything
 earlier is in `git log`.
 
+## 2026-12
+
+- 2026-12-22 **every-game:** Wyrdle, Blockdoku and Loose Ends save the end of a game as an end, so
+  the front door offers a new game and no longer Continue on a finished one.
+
 ## 2026-09
 
 - 2026-09-09 **chess:** six painted piece sets under Settings → Pieces — Garden, Arcade,

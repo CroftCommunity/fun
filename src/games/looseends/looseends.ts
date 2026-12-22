@@ -9,6 +9,7 @@
 //! container as an internal home → levels/daily → game flow.
 
 import type { GameModule, GameServices } from "../../contract.js";
+import type { Dealt, PlayService } from "../../usage/play.js";
 import type { GameFrame, GameFrameSpec } from "../../game-frame.js";
 import type { Progress } from "../../progress.js";
 import type { SettingRow } from "../../settings-sheet.js";
@@ -288,6 +289,7 @@ export function looseendsModule(): GameModule {
   type View = "levels" | "daily" | "game" | "shared";
   let view: View = "game";
   let gf: GameFrame | null = null;
+  let play: PlayService | undefined;
   let pendingResume: Progress | null = null;
   let toasted = false;
   /** Whether a level or daily has been started this mount — what "back" returns to. */
@@ -352,7 +354,7 @@ export function looseendsModule(): GameModule {
     startGame({ kind: "level", n: firstUnsolved(store) });
   };
 
-  const startGame = (m: Mode): void => {
+  const startGame = (m: Mode, how: Dealt = "began"): void => {
     mode = m;
     started = true;
     mistakes = 0;
@@ -364,6 +366,7 @@ export function looseendsModule(): GameModule {
     startedAt = Date.now();
     if (m.kind === "level") binding!.newLevel(m.n);
     else binding!.newDaily(dailySeedFor(m.dateKey));
+    play?.[how]();
     view = "game";
     render();
     if (!toasted) {
@@ -992,6 +995,8 @@ export function looseendsModule(): GameModule {
       if (arrow) slides.push(buildSlide(arrow.cells, arrow.dir, before.width, before.height));
       if (binding.remaining() === 0) {
         finished = true;
+        play?.ended();
+        declare(); // saved as an end, so the front door does not offer Continue on it
         window.setTimeout(() => winNow(), reduceMotion ? 50 : 650);
       }
     } else if (status === "blocked") {
@@ -1000,6 +1005,8 @@ export function looseendsModule(): GameModule {
       refreshDroplets();
       if (mistakes >= LIVES) {
         finished = true;
+        play?.ended();
+        declare(); // saved as an end, so the front door does not offer Continue on it
         window.setTimeout(() => failNow(), reduceMotion ? 50 : 450);
       }
     } else if (status === "locked") {
@@ -1186,8 +1193,8 @@ export function looseendsModule(): GameModule {
   // --- the progress store: which level; "continue" reopens it (a level is a short run of taps) ---
   const applyResume = (p: Progress): void => {
     const rec = p.record as { kind?: unknown; n?: unknown; dateKey?: unknown };
-    if (rec.kind === "daily" && typeof rec.dateKey === "string") startGame({ kind: "daily", dateKey: rec.dateKey });
-    else startGame({ kind: "level", n: typeof rec.n === "number" ? rec.n : firstUnsolved(store) });
+    if (rec.kind === "daily" && typeof rec.dateKey === "string") startGame({ kind: "daily", dateKey: rec.dateKey }, "resumed");
+    else startGame({ kind: "level", n: typeof rec.n === "number" ? rec.n : firstUnsolved(store) }, "resumed");
   };
 
   // --- E2E hook ---
@@ -1207,6 +1214,7 @@ export function looseendsModule(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       gf = services?.frame ?? null;
+      play = services?.play;
       disposed = false;
       declare();
       container.replaceChildren(el("div", { class: "le-loading" }, "Loading Loose Ends…"));

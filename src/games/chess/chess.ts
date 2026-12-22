@@ -11,6 +11,7 @@
 //! whole of that geometry; the core's squares never move.
 
 import type { GameModule, GameServices } from "../../contract.js";
+import type { PlayService } from "../../usage/play.js";
 import type { GameFrame, GameFrameSpec, Verb } from "../../game-frame.js";
 import type { Progress } from "../../progress.js";
 import type { SettingRow } from "../../settings-sheet.js";
@@ -299,6 +300,7 @@ export function chessModule(): GameModule {
   let disposed = false;
   let thinking = false;
   let frame: GameFrame | null = null;
+  let play: PlayService | undefined;
   let pendingResume: Progress | null = null;
   let moves: number[] = [];
   let hinted = false;
@@ -908,6 +910,7 @@ export function chessModule(): GameModule {
   const finish = (): void => {
     if (!game || !container) return;
     ending = true;
+    play?.ended();
     const board = game.board();
     const label = outcomeLabel(board);
     const decisive = board.result === 1 || board.result === 2;
@@ -960,6 +963,7 @@ export function chessModule(): GameModule {
     seed = seedOverride ?? randomSeed();
     seat = resolveSeat(seed);
     game.newGame(seed);
+    play?.began();
     moves = [];
     hinted = false;
     setStatus("");
@@ -985,6 +989,7 @@ export function chessModule(): GameModule {
     hinted = true;
     seed = typeof rec.seed === "string" ? BigInt(rec.seed) : randomSeed();
     game.newGame(seed);
+    play?.resumed();
     moves = [];
     for (const code of Array.isArray(rec.moves) ? (rec.moves as unknown[]) : []) {
       if (typeof code !== "number" || !applyMove(code)) break;
@@ -1037,6 +1042,7 @@ export function chessModule(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       frame = services?.frame ?? null;
+      play = services?.play;
       disposed = false;
       level = chessLevel();
       side = chessSide();

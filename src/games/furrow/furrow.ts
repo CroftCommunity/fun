@@ -21,6 +21,7 @@
 //! A finished match is a verifiable `pond-outcome` record, shareable via `?r=`.
 
 import type { GameModule, GameServices } from "../../contract.js";
+import type { PlayService } from "../../usage/play.js";
 import type { GameFrame, GameFrameSpec } from "../../game-frame.js";
 import type { Progress } from "../../progress.js";
 import type { SettingRow } from "../../settings-sheet.js";
@@ -325,6 +326,7 @@ export function furrowModule(): GameModule {
   let disposed = false;
   let busy = false;
   let frame: GameFrame | null = null;
+  let play: PlayService | undefined;
   let orientWatch: ResizeObserver | null = null;
   let prevStores: [number, number] | null = null; // the stores before this render, for the tick beat
   let pendingResume: Progress | null = null;
@@ -901,6 +903,7 @@ export function furrowModule(): GameModule {
   const finish = (): void => {
     if (!game || !container) return;
     ending = true;
+    if (endedEarly === null) play?.ended();
     const board = game.board();
     const won = yourStore(board) > theirStore(board);
     // The fanfare sits BELOW the final board (rule 1 holds to the end).
@@ -953,6 +956,7 @@ export function furrowModule(): GameModule {
     aiSay = null;
     seed = seedOverride ?? randomSeed();
     game.newGame(seed);
+    play?.began();
     moves = [];
     hinted = false;
     setStatus("");
@@ -978,6 +982,7 @@ export function furrowModule(): GameModule {
     hinted = true;
     seed = typeof rec.seed === "string" ? BigInt(rec.seed) : randomSeed();
     game.newGame(seed);
+    play?.resumed();
     moves = [];
     for (const pit of Array.isArray(rec.moves) ? (rec.moves as unknown[]) : []) {
       if (typeof pit !== "number" || game.play(pit) !== "applied") break;
@@ -1033,6 +1038,7 @@ export function furrowModule(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       frame = services?.frame ?? null;
+      play = services?.play;
       // Auto follows the stage's aspect: when a resize would turn the board, render again.
       if (frame && typeof ResizeObserver !== "undefined") {
         orientWatch?.disconnect();

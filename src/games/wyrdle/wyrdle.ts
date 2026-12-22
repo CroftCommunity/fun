@@ -7,6 +7,7 @@
 //! spoiler-free emoji-grid brag to copy and a self-verifying `?r=` share.
 
 import type { GameModule, GameServices } from "../../contract.js";
+import type { Dealt, PlayService } from "../../usage/play.js";
 import type { GameFrame, GameFrameSpec } from "../../game-frame.js";
 import type { Progress } from "../../progress.js";
 import type { SettingRow } from "../../settings-sheet.js";
@@ -186,6 +187,7 @@ export function wyrdleModule(): GameModule {
   let verifier: Wyrdle | null = null;
   let container: HTMLElement | null = null;
   let frame: GameFrame | null = null;
+  let play: PlayService | undefined;
   let pendingResume: Progress | null = null;
   let disposed = false;
 
@@ -393,8 +395,9 @@ export function wyrdleModule(): GameModule {
 
   const presentResult = async (): Promise<void> => {
     if (!container || !game) return;
-    const declare = declareAssistanceEnabled();
-    const env = game.outcome(declare) as WyrdleEnvelope;
+    if (gameOver()) play?.ended();
+    declare(); // the end is saved as an end, or the front door offers Continue on it
+    const env = game.outcome(declareAssistanceEnabled()) as WyrdleEnvelope;
     const rows: Mark[][] = game.board().guesses.map((g) => g.marks);
     const solved = env.payload.result === "Won";
     const emojiText = emojiGrid(rows, puzzleLabel(), solved, maxGuesses);
@@ -423,7 +426,7 @@ export function wyrdleModule(): GameModule {
     declare();
   }
 
-  async function startGame(nextMode: "daily" | "free", seedOverride?: bigint): Promise<void> {
+  async function startGame(nextMode: "daily" | "free", seedOverride?: bigint, how: Dealt = "began"): Promise<void> {
     if (!game || disposed) return;
     mode = nextMode;
     chosenMode = nextMode;
@@ -431,6 +434,7 @@ export function wyrdleModule(): GameModule {
       seedOverride ??
       (nextMode === "daily" ? BigInt(game.dailySeed(dayIndexUTC(new Date()))) : randomSeed());
     game.newGame(seed);
+    play?.[how]();
     const board = game.board();
     maxGuesses = board.maxGuesses || 6;
     wordLen = board.wordLen || 5;
@@ -476,7 +480,7 @@ export function wyrdleModule(): GameModule {
     if (!game || disposed) return;
     const rec = p.record as { seed?: unknown; moves?: unknown; assistance?: unknown };
     const nextMode = p.setup.mode.startsWith("daily:") ? "daily" : "free";
-    await startGame(nextMode, typeof rec.seed === "string" ? BigInt(rec.seed) : undefined);
+    await startGame(nextMode, typeof rec.seed === "string" ? BigInt(rec.seed) : undefined, "resumed");
     if (!game || disposed) return;
     for (const w of Array.isArray(rec.moves) ? (rec.moves as unknown[]) : []) {
       if (typeof w !== "string") break;
@@ -503,6 +507,7 @@ export function wyrdleModule(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       frame = services?.frame ?? null;
+      play = services?.play;
       disposed = false;
       frame?.onSettingsChange(() => render()); // Hints flips the verb
       declare();

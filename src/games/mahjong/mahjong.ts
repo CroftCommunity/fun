@@ -4,6 +4,7 @@
 //! the result is a verifiable `pond-outcome` shareable via `?r=`.
 
 import type { GameModule, GameServices } from "../../contract.js";
+import type { PlayService } from "../../usage/play.js";
 import type { GameFrame, GameFrameSpec } from "../../game-frame.js";
 import type { Progress } from "../../progress.js";
 import { emptyRecord, readRecord, recordSolve, writeRecord, type GameRecord, type InProgress } from "../../record.js";
@@ -175,6 +176,7 @@ export function mahjongModule(): GameModule {
   let verifier: Mahjong | null = null;
   let container: HTMLElement | null = null;
   let frame: GameFrame | null = null;
+  let play: PlayService | undefined;
   let disposed = false;
   let pendingResume: Progress | null = null;
 
@@ -343,6 +345,7 @@ export function mahjongModule(): GameModule {
     if (disposed || !container || !game) return;
     const b = game.board();
     if (b.won) {
+      play?.ended();
       if (!solveRecorded) {
         solveRecorded = true;
         const day = dayIndexUTC(new Date());
@@ -559,6 +562,7 @@ export function mahjongModule(): GameModule {
     game.newLevel(level);
     seed = game.seed();
     fresh();
+    play?.began();
     console.debug(`[mahjong] level=${level} seed=${seed}`);
     persist();
     exposeHook();
@@ -572,6 +576,7 @@ export function mahjongModule(): GameModule {
     game.newDaily(dailySeedFor(todayKey()));
     seed = game.seed();
     fresh();
+    play?.began();
     console.debug(`[mahjong] daily ${todayKey()} seed=${seed}`);
     persist();
     exposeHook();
@@ -592,6 +597,7 @@ export function mahjongModule(): GameModule {
     }
     seed = game.seed();
     fresh();
+    play?.resumed();
     replay(codes);
     assisted = rec.assisted === true;
     persist();
@@ -618,6 +624,7 @@ export function mahjongModule(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       frame = services?.frame ?? null;
+      play = services?.play;
       disposed = false;
       style = mahjongTileStyle();
       frame?.onSettingsChange(() => render()); // Hints flips the verb
@@ -665,6 +672,7 @@ export function mahjongModule(): GameModule {
           game.newSeed(Number(url.searchParams.get("layout") ?? 0) || 0, Number(seedParam) >>> 0);
           seed = game.seed();
           fresh();
+          play?.began();
           exposeHook();
           render();
           return;

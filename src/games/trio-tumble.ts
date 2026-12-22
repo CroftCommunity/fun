@@ -5,6 +5,7 @@
 //! `pond-outcome` record is shown, shareable via `?r=`.
 
 import type { GameModule, GameServices } from "../contract.js";
+import type { Dealt, PlayService } from "../usage/play.js";
 import type { GameFrame, GameFrameSpec, Verb } from "../game-frame.js";
 import type { Progress } from "../progress.js";
 import type { SettingRow } from "../settings-sheet.js";
@@ -323,6 +324,7 @@ export function trioTumbleModule(): GameModule {
   // current campaign level id, or null when playing daily / free / an objective.
   let campaign: Campaign | null = null;
   let frame: GameFrame | null = null;
+  let play: PlayService | undefined;
   let pendingResume: Progress | null = null;
   let level: number | null = null;
   // The current campaign board's committed move list — autosaved after each move
@@ -613,7 +615,7 @@ export function trioTumbleModule(): GameModule {
         ? { id: "hint", label: "Hint", icon: "✦", primary: true, onPress: showHint }
         : { id: "done", label: "I’m done", icon: "⇥", onPress: endNow },
     ];
-    if (level !== null) verbs.push({ id: "restart", label: "Restart", icon: "↺", onPress: () => void startLevel(level!) });
+    if (level !== null) verbs.push({ id: "restart", label: "Restart", icon: "↺", onPress: () => void startLevel(level!, undefined, "restarted") });
     verbs.push({ id: "new", label: "New board", icon: "⟳", onPress: (btn) => frame?.openSheet("setup", btn) });
     return {
       title: "Trio Tumble",
@@ -859,6 +861,7 @@ export function trioTumbleModule(): GameModule {
 
   const presentResult = async (): Promise<void> => {
     if (!container || !game) return;
+    if (gameOver()) play?.ended();
     const env = game.outcome(declareAssistanceEnabled()) as M3Envelope;
     // Campaign context: reinterpret the verified score into level stars, record
     // progress, and offer the next level. The record/hash/share are unchanged.
@@ -942,7 +945,7 @@ export function trioTumbleModule(): GameModule {
     return BigInt(pack.seeds[i]!);
   };
 
-  async function startGame(nextMode: "daily" | "free", seedOverride?: bigint): Promise<void> {
+  async function startGame(nextMode: "daily" | "free", seedOverride?: bigint, how: Dealt = "began"): Promise<void> {
     if (!game || disposed) return;
     const clearing =
       objective === "blockers" ||
@@ -995,6 +998,7 @@ export function trioTumbleModule(): GameModule {
           : randomSeed());
       game.newGame(seed);
     }
+    play?.[how]();
     level = null; // daily / free / an objective is not a campaign level
     moveLog = [];
     chosenBoard = nextMode;
@@ -1013,12 +1017,12 @@ export function trioTumbleModule(): GameModule {
     const rec = p.record as { seed?: unknown; objective?: unknown; level?: unknown; moves?: unknown };
     const moves = Array.isArray(rec.moves) ? (rec.moves as Swap[]) : [];
     if (typeof rec.level === "number") {
-      await startLevel(rec.level, moves);
+      await startLevel(rec.level, moves, "resumed");
       return;
     }
     objective = OBJECTIVES.includes(rec.objective as Mode) ? (rec.objective as Mode) : "target-score";
     const nextMode = p.setup.mode.startsWith("daily:") ? "daily" : "free";
-    await startGame(nextMode, typeof rec.seed === "string" ? BigInt(rec.seed) : undefined);
+    await startGame(nextMode, typeof rec.seed === "string" ? BigInt(rec.seed) : undefined, "resumed");
     if (!game || disposed) return;
     for (const m of moves) {
       if (game.play(m) === "applied") moveLog.push(m);
@@ -1043,7 +1047,7 @@ export function trioTumbleModule(): GameModule {
   // outcome stays verifiable; the campaign only reinterprets its score into stars.
   // `replay` resumes an in-progress board by re-applying its saved move list into
   // the fresh core (deterministic → identical state, still verifiable).
-  async function startLevel(id: number, replay?: Swap[]): Promise<void> {
+  async function startLevel(id: number, replay?: Swap[], how: Dealt = "began"): Promise<void> {
     if (!game || disposed) return;
     const camp = await ensureCampaign();
     if (!camp || disposed || !game) {
@@ -1058,6 +1062,7 @@ export function trioTumbleModule(): GameModule {
     chosenLevel = lvl.id;
     seed = BigInt(lvl.seed);
     game.newGame(seed);
+    play?.[how]();
     moveLog = [];
     if (replay && replay.length) {
       for (const m of replay) {
@@ -1132,6 +1137,7 @@ export function trioTumbleModule(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       frame = services?.frame ?? null;
+      play = services?.play;
       disposed = false;
       frame?.onSettingsChange(() => render()); // Hints flips the verb
       declare();
@@ -1202,7 +1208,7 @@ export function trioTumbleModule(): GameModule {
           // was left mid-play; otherwise open the furthest unlocked level fresh.
           const saved = loadResume();
           if (saved && saved.level != null && levelById(camp, saved.level) && saved.moves.length) {
-            await startLevel(saved.level, saved.moves);
+            await startLevel(saved.level, saved.moves, "resumed");
           } else {
             await startLevel(unlockedLevel(camp));
           }

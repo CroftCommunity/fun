@@ -11,6 +11,7 @@
 //! level. Difficulty (Easy…Expert) and the chosen disc persist.
 
 import type { GameModule, GameServices } from "../../contract.js";
+import type { PlayService } from "../../usage/play.js";
 import type { GameFrame, GameFrameSpec } from "../../game-frame.js";
 import type { Progress } from "../../progress.js";
 import type { SettingRow } from "../../settings-sheet.js";
@@ -274,6 +275,7 @@ export function othelloModule(): GameModule {
   let verifier: Othello | null = null;
   let container: HTMLElement | null = null;
   let frame: GameFrame | null = null;
+  let play: PlayService | undefined;
   let disposed = false;
   let thinking = false;
   /** The moves applied so far, as record codes — the store's record, and resume's replay. */
@@ -730,6 +732,7 @@ export function othelloModule(): GameModule {
   const finish = (): void => {
     if (!game || !container) return;
     ending = true;
+    play?.ended();
     const board = game.board();
     const label = outcomeLabel(board);
     const flash = el(
@@ -778,6 +781,7 @@ export function othelloModule(): GameModule {
     hinted = false;
     seed = seedOverride ?? randomSeed();
     game.newGame(seed);
+    play?.began();
     setStatus("");
     exposeHook();
     step(); // if the human is White, the engine (Black) opens here
@@ -797,6 +801,7 @@ export function othelloModule(): GameModule {
     hinted = true; // not a first move
     seed = typeof rec.seed === "string" ? BigInt(rec.seed) : randomSeed();
     game.newGame(seed);
+    play?.resumed();
     moves = [];
     for (const code of Array.isArray(rec.moves) ? (rec.moves as unknown[]) : []) {
       if (typeof code !== "number") break;
@@ -845,6 +850,7 @@ export function othelloModule(): GameModule {
     mount(c: HTMLElement, services?: GameServices): void {
       container = c;
       frame = services?.frame ?? null;
+      play = services?.play;
       disposed = false;
       level = othelloLevel();
       disc = othelloDisc();
