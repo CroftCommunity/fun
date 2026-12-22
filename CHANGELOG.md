@@ -15,6 +15,10 @@ earlier is in `git log`.
 - 2026-12-22 **every-game:** opening someone else's shared result no longer wipes your own
   saved game. The board behind the result was saved over it, so Continue came back at the
   start. A new game begun from a shared result still saves as usual.
+- 2026-12-22 **tooling:** `serde_json` 1.0.145 to 1.0.157 in both Rust lockfiles, for three
+  advisories (RUSTSEC-2026-0649, -0650, -0659). Every recorded game still replays to the same hash.
+- 2026-12-22 **tooling:** a stalled browser install on CI is retried for real. The first attempt's
+  `apt-get` outlived its time limit and held the package lock, so every retry failed at once.
 
 ## 2026-09
 
