@@ -10,6 +10,12 @@ Contexts: shelf · mahjong · looseends · color-sort · align · 2048 · bubble
 Started 2026-08-29; the August entries below are the landings of that month, and everything
 earlier is in `git log`.
 
+## 2026-12
+
+- 2026-12-22 **every-game:** opening someone else's shared result no longer wipes your own
+  saved game. The board behind the result was saved over it, so Continue came back at the
+  start. A new game begun from a shared result still saves as usual.
+
 ## 2026-09
 
 - 2026-09-09 **chess:** six painted piece sets under Settings → Pieces — Garden, Arcade,

@@ -91,6 +91,8 @@ export interface GameFrameOptions {
   readonly side?: "left" | "right";
   /** Called after every `update()` — the chrome snapshots the game into the store here. */
   onUpdate?(): void;
+  /** Called when the New game sheet's Start is pressed, before the game's own `onStart`. */
+  onSheetStart?(): void;
 }
 
 /** What the start screen needs. */
@@ -400,6 +402,7 @@ export function renderGameFrame(host: HTMLElement, spec?: GameFrameSpec, opts: G
       const start = el("button", { class: "gf-sheet-start", type: "button" }, "▸ Start");
       start.addEventListener("click", () => {
         closeSheet();
+        opts.onSheetStart?.();
         s.onStart?.();
       });
       body.append(el("div", { class: "gf-sheet-actions" }, start));
