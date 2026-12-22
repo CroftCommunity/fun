@@ -1,6 +1,6 @@
 # Usage counts on the shelf (tally, roadmap M6)
 
-**Status:** Planned 2026-12-22: three passes and two independent reviews done. Ready to build.
+**Status:** Phases 1 to 4 built 2026-12-22 (fun #101). Phase 5: the receiver's copy landed (croft-stack #77), the converge waits for the owner, and the change that turns sending on waits for the converge.
 Nothing is built, apart from one fix that came out of the review (phase 0, F1).
 
 Parent: discovery `alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md` (M6; R23, R24,

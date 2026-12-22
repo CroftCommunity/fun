@@ -58,6 +58,11 @@ jobs:
       - run: npm run unit
       # Static site (build.mjs copies the wasm + daily-pack.json + CNAME into dist/).
       - run: node build.mjs
+        env:
+          # Usage counts (src/usage/app.ts): only the build that replaces the live site is
+          # given the receiver's address. Pull requests and local builds send nothing.
+          # tests/deploy-builds.test.ts holds this.
+          TALLY_ENDPOINT: ${{ github.ref == 'refs/heads/main' && 'https://tally.croft.ing/v1/report' || '' }}
       # Publishing plumbing only — skipped on PRs, where there is nothing to
       # publish and fork tokens are read-only. The gate above still runs.
       #

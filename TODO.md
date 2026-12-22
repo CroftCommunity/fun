@@ -9,6 +9,14 @@
 
 ## Open
 
+- [ ] **A tap on the dock is lost when the game updates under the finger.** `renderDock`
+  (`src/game-frame.ts`) replaces every button on each `update()`, so a press that starts on the old
+  button and ends on the new one is no click. Shown on fun.croft.ing 2026-12-22, before counting
+  landed, in Chromium and WebKit: on Cribbage, press Settings as the game loads and release after
+  the redraw, and no sheet opens; without a redraw between, it opens. Cribbage redraws twice in the
+  first 0.7 s. Likely, not proven, to be why `tests/cribbage.spec.ts` "two compact bars" failed once on CI's
+  WebKit (run 51181586861). Fix: keep a button whose verb has not changed and patch it in place, as
+  `patchMeter` does for the meters; the test is that press, redraw, release.
 - [ ] **`security / deps` is red: 2 blocking (npm devDependency trees — vite, vitest, brace-expansion — and block-buffer in the Rust lockfiles).** Triaged in the workspace-wide
   advisory pass, croft-stack first: the handoff prompt is croft-stack `TODO.md` § Open,
   "Advisory triage, workspace-wide" (filed 2026-10-27).

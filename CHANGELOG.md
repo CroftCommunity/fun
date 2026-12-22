@@ -12,6 +12,10 @@ earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-22 **shelf:** the published shelf sends its usage counts to the usage receiver, at
+  `tally.croft.ing`. Sharing is on by default; the Usage data page shows exactly what is sent
+  and turns it off. Pull request and local builds send nothing. Color Sort's sign-in offer now
+  says it is your record that is not sent anywhere until you say so. (plan usage-counts)
 - 2026-12-22 **shelf:** a Usage data page (`/usage/`), linked from the foot of the shelf, the How to
   play pages and each game's menu. The shelf now counts its pages, how often each game is
   opened, started and finished, and how long pages take, and the page shows all of it. The

@@ -4,7 +4,8 @@
 
 **Scope:** The games shelf — shared drawer chrome + `pond-*` substrate, per-game bundles.
 **Not this repo:** anything platform-level (discovery designs it; croft ships it).
-**Provides:** the games site. **Consumes:** the pond substrate contract (internal).
+**Provides:** the games site, and usage counts to the tally receiver (croft-stack): a new
+game's three names go to the receiver's copy first (`src/usage/registry.ts`, `docs/BUILDING-GAMES.md`). **Consumes:** the pond substrate contract (internal).
 Card + altitudes: `CroftC/.claude/ARCHITECTURE.md`.
 
 Project-layer directives for the Croft games shelf. These sit **on top of** the
