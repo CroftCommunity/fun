@@ -4,6 +4,10 @@ A determinism-first, local-first **game shelf**. Each game is built so its outco
 replaying its move list against a state hash, it runs offline with no account and no server, and it is
 a portable artifact addressable at its own URL.
 
+Games run in the browser, with no backend, no ads and no dark patterns. The shelf sends usage
+counts, such as how often a game was opened, started or finished, and never who played. Counting is
+on by default. Everything it sends is shown on the Usage data page, where it can be turned off.
+
 > **Returning after a gap?** `docs/STATE-OF-PLAY.md` is a dated snapshot of what
 > is true, what was learned the hard way, and what is worth doing next — written
 > to be read in one sitting, pointing at the living docs for detail.

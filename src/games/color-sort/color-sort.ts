@@ -787,7 +787,7 @@ export function colorSortModule(): GameModule {
     const box = el("aside", { class: "cs-signin-offer", "aria-label": "Keep this streak" });
     box.append(
       el("b", {}, "Keep this streak"),
-      el("p", {}, "Sign in with your atmo provider and your solves, streak and best level stay yours on any device. Nothing is sent until you say so."),
+      el("p", {}, "Sign in with your atmo provider and your solves, streak and best level stay yours on any device. Your record is not sent anywhere until you say so."),
     );
     const btn = el("button", { type: "button", class: "cs-signin-btn" }, "Sign in or create an account");
     btn.addEventListener("click", () => signIn?.open());

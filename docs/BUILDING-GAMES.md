@@ -1062,7 +1062,10 @@ equally specific about why determinism was not worth its price here.
    property we accept in one named dependency, not a general licence to be loose.
    See "the data/sim line" below — it is the heart of this tier.
 3. **Fully client-side / static, non-extractive, local-first.** Unchanged from the
-   shelf bar. No backend, no telemetry-home, no ads, no dark patterns.
+   shelf bar. Games run in the browser, with no backend, no ads and no dark patterns. The shelf sends usage
+   counts, such as how often a game was opened, started or finished, and never who played.
+   Counting is on by default. Everything it sends is shown on the Usage data page, where it can
+   be turned off.
 4. **The engine is redistribution-licensed, pinned, and vendored.** It is not our
    code, so it follows the workspace dependency rule: **vendor it and add a CI
    drift check.** No CDN, no floating range, license recorded, size disclosed.
