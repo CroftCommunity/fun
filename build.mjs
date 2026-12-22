@@ -9,6 +9,7 @@ import { GAME_PAGES as registryPages, readRegistryTitles } from "./tools/registr
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readTallyEndpoint } from "croft-pwa/tally";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, "dist");
@@ -22,6 +23,9 @@ const dist = join(root, "dist");
 // the caller sets FUN_DEV_GAMES=1 — the unit and e2e runs do; the deploy build does
 // not. Substituted into the bundle as a literal so the browser never touches `process`.
 const DEV_GAMES = process.env.FUN_DEV_GAMES === "1";
+// Where the published site sends its usage reports (src/usage/app.ts). Unset for every build
+// but the main-branch deploy; the library refuses a value that is not a receiver's address.
+const TALLY = readTallyEndpoint(process.env.TALLY_ENDPOINT);
 const REGISTRY_SOURCE = await readFile(join(root, "src/registry.ts"), "utf8");
 const TITLES = readRegistryTitles(REGISTRY_SOURCE, { devGames: DEV_GAMES });
 const GAME_PAGES = ["", ...registryPages(REGISTRY_SOURCE, { devGames: DEV_GAMES })];
@@ -68,7 +72,10 @@ await build({
   sourcemap: true,
   outdir: dist,
   entryNames: "[name]",
-  define: { "process.env.FUN_DEV_GAMES": JSON.stringify(DEV_GAMES ? "1" : "") },
+  define: {
+    "process.env.FUN_DEV_GAMES": JSON.stringify(DEV_GAMES ? "1" : ""),
+    __TALLY_ENDPOINT__: JSON.stringify(TALLY.endpoint),
+  },
 });
 // esbuild names outputs after their entry file; rename to the referenced names.
 async function rename(from, to) {

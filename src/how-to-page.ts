@@ -7,6 +7,7 @@ import { findGuide } from "./how-to-registry.js";
 import { displayName } from "./contract.js";
 import { REGISTRY } from "./registry.js";
 import { applySkin, currentSkin, isDark, siblingOf, togglePalette } from "./skins.js";
+import { countPage } from "./usage/app.js";
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -75,3 +76,4 @@ if (guide) {
 }
 
 app.append(header, main);
+countPage("page_how_to");

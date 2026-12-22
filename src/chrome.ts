@@ -34,6 +34,7 @@ import {
   resolveLayout,
   type ShelfState,
 } from "./shelf.js";
+import { countGame, countPage } from "./usage/app.js";
 
 /** Test-facing handle to the running chrome. */
 export interface Chrome {
@@ -313,6 +314,7 @@ export function boot(root: HTMLElement = document.body): Chrome {
     // The home page. Was one sentence over an empty page; it is now the model
     // rendered in whichever layout is in force (M3).
     repaintHome();
+    countPage("page_home");
   } else if (!entry) {
     playArea.append(el("div", { class: "welcome" }, "Unknown game."));
   } else if (entry.status === "soon" || !entry.load) {
@@ -385,6 +387,7 @@ export function boot(root: HTMLElement = document.body): Chrome {
     });
     // The shelf records the LAND, poster or board (plan 5b's recorded decision).
     writeShelfState(noteOpened(readShelfState(), entry.id, new Date()));
+    countGame(entry.id, "opened");
 
     const game = entry;
     const theFrame = frame;
