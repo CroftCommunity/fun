@@ -8,6 +8,7 @@ import type { GameModule, PresentationMode } from "./contract.js";
 import { findGame, REGISTRY } from "./registry.js";
 import { applySkin, currentSkin, isDark, setSkin, siblingOf, togglePalette } from "./skins.js";
 import { renderHome } from "./home.js";
+import { siteFooter } from "./content-page.js";
 import { appearanceSpec } from "./appearance.js";
 import { currentSession, handleCallback, openSignIn, renderSignInControl } from "./signin/index.js";
 import { startMusic } from "./music.js";
@@ -290,6 +291,8 @@ export function boot(root: HTMLElement = document.body): Chrome {
       buildShelfModel({ games: REGISTRY, state: readShelfState(), now, progress }),
       resolveLayout(readStored(LAYOUT_KEY), prefersLayoutFor(currentSkin())),
     );
+    root.querySelector(".site-foot")?.remove();
+    root.append(siteFooter());
   }
 
   // --- mount the current game / welcome ---
@@ -383,6 +386,7 @@ export function boot(root: HTMLElement = document.body): Chrome {
       onUpdate: () => frameUpdateHook?.(),
       menu: [
         { label: "How to play", href: `/how-to/?game=${entry.id}` },
+        { label: "Usage data", href: "/usage/" },
         { label: "Open in a new tab ↗", href: `/${entry.id}/`, newTab: true },
       ],
     });

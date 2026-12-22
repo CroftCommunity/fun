@@ -44,7 +44,7 @@
   },
   "dependencies": {
     "@mlc-ai/web-llm": "^0.2.84",
-    "croft-pwa": "github:CroftCommunity/croft-pwa#d26c8f1"
+    "croft-pwa": "github:CroftCommunity/croft-pwa#38c96da"
   },
   "overrides": {
     "playwright-core": "1.61.1"

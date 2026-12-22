@@ -73,6 +73,17 @@ for (const skin of ALL_SKINS) {
     await page.goto("/how-to/?game=solitaire");
     await scan(page);
   });
+
+  test(`${skin}: the Usage data page is clean, sharing on and off`, { tag: "@smoke" }, async ({ page }) => {
+    await withSkin(page, skin);
+    await page.goto("/usage/");
+    const toggle = page.locator('[data-tally="sharing-toggle"]');
+    await expect(toggle).toHaveText("Turn sharing off");
+    await scan(page);
+    await toggle.click();
+    await expect(toggle).toHaveText("Turn sharing on");
+    await scan(page);
+  });
 }
 
 // --- every game's entry state, under every skin -------------------------------

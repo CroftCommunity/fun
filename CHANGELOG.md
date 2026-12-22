@@ -12,6 +12,10 @@ earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-22 **shelf:** a Usage data page (`/usage/`), linked from the foot of the shelf, the How to
+  play pages and each game's menu. The shelf now counts its pages, how often each game is
+  opened, started and finished, and how long pages take, and the page shows all of it. The
+  counts stay on the device: nothing is sent yet. (plan usage-counts)
 - 2026-12-22 **every-game:** Wyrdle, Blockdoku and Loose Ends save the end of a game as an end, so
   the front door offers a new game and no longer Continue on a finished one.
 
