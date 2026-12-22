@@ -18,6 +18,9 @@ earlier is in `git log`.
   counts stay on the device: nothing is sent yet. (plan usage-counts)
 - 2026-12-22 **every-game:** Wyrdle, Blockdoku and Loose Ends save the end of a game as an end, so
   the front door offers a new game and no longer Continue on a finished one.
+- 2026-12-22 **every-game:** opening someone else's shared result no longer wipes your own
+  saved game. The board behind the result was saved over it, so Continue came back at the
+  start. A new game begun from a shared result still saves as usual.
 
 ## 2026-09
 

@@ -61,6 +61,15 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
+/** Whether the page is showing someone else's result. Every game opens one only for a non-empty `?r=`. */
+function showsSharedResult(): boolean {
+  return Boolean(new URLSearchParams(window.location.search).get("r"));
+}
+
+/** A new game has begun on a shared result's page: the address stops naming that result. */
+function leaveSharedResult(): void {
+  if (showsSharedResult()) window.history.replaceState(null, "", window.location.pathname);
+}
 
 const SHELF_STATE_KEY = "fun-shelf-state";
 
@@ -384,6 +393,7 @@ export function boot(root: HTMLElement = document.body): Chrome {
       ],
       side: controlsOnLeft() ? "left" : "right",
       onUpdate: () => frameUpdateHook?.(),
+      onSheetStart: leaveSharedResult,
       menu: [
         { label: "How to play", href: `/how-to/?game=${entry.id}` },
         { label: "Usage data", href: "/usage/" },
@@ -397,6 +407,7 @@ export function boot(root: HTMLElement = document.body): Chrome {
     const game = entry;
     const theFrame = frame;
     const save = (): void => {
+      if (showsSharedResult()) return; // the board behind it is empty, and the store holds the visitor's own game
       if (mounted?.snapshot) writeProgress(game.id, mounted.snapshot());
     };
     const mountGame = (resume?: Progress): void => {
