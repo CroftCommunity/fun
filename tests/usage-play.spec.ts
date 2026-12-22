@@ -304,18 +304,63 @@ test("Start on the New game sheet after a finished game is one start, not two", 
   await expectTally(page, "2048", { opened: 1, started: 2, finished: 1 });
 });
 
-test("giving up is not finishing, and the game after it is a start", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/wyrdle/?seed=7");
+for (const id of ["2048", "align", "bubble", "cribbage", "dots", "drop4", "furrow", "trio-tumble", "wyrdle"]) {
+  test(`${id}: giving up is not finishing, and the game after it is a start`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(ROWS[id]!.link);
+    await mounted(page);
+    await page.locator('.gf-verb[data-verb="settings"]').click();
+    await flipToggle(page, ".gf-sheet", "hints");
+    await page.keyboard.press("Escape");
+    await page.locator('.gf-verb[data-verb="done"]').click();
+    await expect(page.locator(".sol-again")).toBeVisible();
+    await expectTally(page, id, { opened: 1, started: 1, finished: 0 });
+    await page.locator(".sol-again").click();
+    await expectTally(page, id, { opened: 1, started: 2, finished: 0 });
+  });
+}
+
+test("a Loose Ends level lost to its last droplet is finished, and Try again is a start", async ({ page }) => {
+  await page.goto("/looseends/?level=3");
   await mounted(page);
-  await page.locator('.gf-verb[data-verb="settings"]').click();
-  await flipToggle(page, ".gf-sheet", "hints");
-  await page.keyboard.press("Escape");
-  await page.locator('.gf-verb[data-verb="done"]').click();
-  await page.locator(".sol-again").click();
-  await expect(page.locator(".wy-row").first()).toBeVisible();
-  await expectTally(page, "wyrdle", { opened: 1, started: 2, finished: 0 });
+  await page.evaluate(() => {
+    const h = window.__looseends!;
+    const blocked = h.board().arrows.findIndex((a) => a.present && !a.free);
+    for (let i = 0; i < 10; i += 1) h.tapArrow(blocked);
+  });
+  const again = page.locator('.le-modal button:text-is("Try again")');
+  await expect(again).toBeVisible();
+  await expectTally(page, "looseends", { opened: 1, started: 1, finished: 1 });
+  await again.click();
+  await expectTally(page, "looseends", { opened: 1, started: 2, finished: 1 });
 });
+
+for (const link of ["/color-sort/?level=1", "/color-sort/?daily=1"]) {
+  test(`${link}: back on your own half-done tubes is no start, and today's solved daily shown again is nothing`, async ({ page }) => {
+    await page.goto(link);
+    await mounted(page);
+    await expectTally(page, "color-sort", { opened: 1, started: 1, finished: 0 });
+    // One pour through the board itself, so the game saves it.
+    await page.evaluate(() => {
+      const h = window.__colorSort!;
+      const mv = h.game.hint()!;
+      h.tapTube(mv.from);
+      h.tapTube(mv.to);
+    });
+    await expect.poll(() => page.evaluate(() => window.__colorSort!.board().moveCount)).toBe(1);
+    await page.goto(link);
+    await mounted(page);
+    await expect.poll(() => page.evaluate(() => window.__colorSort!.board().moveCount)).toBe(1);
+    await expectTally(page, "color-sort", { opened: 2, started: 1, finished: 0 });
+    await ROWS["color-sort"]!.toTheEnd(page);
+    await expect(page.locator(".sol-result")).toBeVisible();
+    await expectTally(page, "color-sort", { opened: 2, started: 1, finished: 1 });
+    if (!link.includes("daily")) return;
+    await page.goto(link);
+    await expect(page.locator(".sol-result")).toBeVisible();
+    await expectTally(page, "color-sort", { opened: 3, started: 1, finished: 1 });
+  });
+}
 
 test("the end screen drawn again after a settings change does not count again", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
