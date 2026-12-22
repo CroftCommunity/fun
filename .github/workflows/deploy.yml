@@ -276,7 +276,13 @@ jobs:
               exit 0
             fi
             echo "::warning::playwright install attempt $attempt failed or stalled; retrying"
+            # `timeout` stops npx, not the apt-get it started under sudo: that one kept the
+            # package lock, and attempts 2 and 3 failed on it at once (runs 51161862933 and
+            # 51164286389, 2026-12-22, three shards). Stop it, and let dpkg finish anything
+            # it was part way through. What was downloaded stays in apt's cache.
+            sudo pkill -x apt-get || true
             sleep 10
+            sudo dpkg --configure -a
           done
           echo "::error::playwright install failed three times — suspect an apt/CDN outage, not this commit"
           exit 1
