@@ -285,6 +285,10 @@ await writeFile(
 );
 await cp(join(root, "client-metadata.json"), join(dist, "client-metadata.json"));
 
+// What the shelf counts, published as plain data (tests/usage-registry.test.ts holds the
+// file to src/usage/registry.ts, which is what the pages count by).
+await cp(join(root, "tally-registry.json"), join(dist, "tally-registry.json"));
+
 // The shared "How to play" page (reads ?game=<id>).
 await mkdir(join(dist, "how-to"), { recursive: true });
 await writeFile(

@@ -939,6 +939,9 @@ Pin it with a `coachFor`-style unit test.
 
 ## New-game checklist (Tier-1 Croft-native)
 
+- [ ] Usage counts: a new game adds three names (`feature_<id>_opened`, `_started`, `_finished`). The receiver
+      learns them FIRST — copy the new list to croft-stack `tally/deploy/registries/fun.json` and converge it —
+      then `npm run usage:list` here. The gate fails until the list matches.
 - [ ] Rust core + rules doc + golden vectors; native==wasm verified.
 - [ ] Raw C-ABI + serde-JSON binding (holds state, never panics) + typed TS wrapper.
 - [ ] `GameModule` + registry `status: "playable"`; own `/<id>/` URL; mounts in all modes.
@@ -1161,6 +1164,9 @@ first-party standard** everywhere except the one property the engine denies it.
 
 ## New-game checklist (Tier-3 engine-backed original — see §11)
 
+- [ ] Usage counts: a new game adds three names (`feature_<id>_opened`, `_started`, `_finished`). The receiver
+      learns them FIRST — copy the new list to croft-stack `tally/deploy/registries/fun.json` and converge it —
+      then `npm run usage:list` here. The gate fails until the list matches.
 - [ ] Passes the inclusion filter (ours; engine is the only non-deterministic part; client-side/static + non-extractive; engine vendored/pinned/licensed with a CI drift check; honestly represented).
 - [ ] The **data/sim line** is visible in the directory structure, and the data side is named in the game's README.
 - [ ] Data side: TDD red-first, golden vectors, mutation testing triaged (equivalent vs real gap) per §8.
