@@ -1,6 +1,7 @@
 # Usage counts on the shelf (tally, roadmap M6)
 
-**Status:** Pass 1 drafted 2026-12-22, with its gap analysis. Next: Pass 2. Nothing is built.
+**Status:** Planned 2026-12-22: three passes and two independent reviews done. Ready to build.
+Nothing is built, apart from one fix that came out of the review (phase 0, F1).
 
 Parent: discovery `alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md` (M6; R23, R24,
 R28, R30). Contract: croft-pwa `docs/TALLY-CONTRACT.md`, version 3. Worked example: arecipe
@@ -23,7 +24,7 @@ go to the receiver as numbers for the day; it keeps no row about Bob.
 
 1. Install `croft-pwa/tally` at a pinned commit. Declare the counters. Publish the list.
 2. Count the three pages and each opened game.
-3. Count started and finished from the one place every game already passes through.
+3. Have each game say when a new game began and when one ended; one shared rule counts them.
 4. Add the Usage data page.
 5. Teach the receiver the names, then turn sending on, with the wording, in one change.
 
@@ -40,27 +41,31 @@ two: adding a game then fails the gate until that file changes, and the failure 
 the receiver must learn the names first. Without it a new game would send names the receiver
 drops, and nobody would notice.
 
-**Started and finished are read in `src/chrome.ts`, not in each game.** `mountGame` is the
-one way in, and after every change the chrome already takes the game's own snapshot with its
-status. A small pure function turns what it sees into counts:
+**Each game says when it began and ended; one shared rule counts.** The chrome hands every game
+a small `play` service with three calls, and the rule behind it is a pure function:
 
-| What the chrome sees | Counts |
-|---|---|
-| Play on the start screen, or a direct link that starts a board | started |
-| Start on the New game sheet | started |
-| Status goes from finished to in progress in the same visit (Play again, Next level, Try again) | started |
-| Status goes from in progress to finished | finished |
-| Continue on a saved game | nothing |
-| A restart of the same deal part way through | nothing |
-| A shared result opened with `?r=` | opened only |
+| The game says | When | The rule |
+|---|---|---|
+| `began()` | it has dealt a new board, after its engine loaded | count started; now playing |
+| `resumed()` | it has put back a board part way through | count nothing; now playing |
+| `ended()` | its own rules ended the board, won or lost | if playing, count finished once; now over |
 
-*Rejected:* calls inside all 18 games (18 places to forget, and it spreads usage code into
-folders that belong to the games). *Rejected:* spotting a new game by the snapshot's
-`startedAt`; every game writes the time of the snapshot there, so it changes on each move.
+What follows from it:
+- Play, the New game sheet, Play again, Next level, Try again, a tapped level or day, and a
+  direct link such as `?seed=7` all deal a board, so each is one start. None can count twice.
+- Continue is not a start. Nor is a restart of the same deal part way through, nor Play in
+  Color Sort or Trio Tumble when it puts back the player's own half-done board.
+- A shared result (`?r=`) deals nothing, so it counts as opened only.
+- Giving up ("I'm done", "I'm stuck") is not finished: started minus finished is how the owner
+  sees which games are given up. The next Play again is a start.
+- An engine that fails to load deals nothing and counts nothing.
 
-**Align and Orchard Drop have no snapshot**, so nothing tells the chrome they ended. They get
-one optional service, `finished()`, called where each already handles its end. *Rejected:*
-giving them snapshots, which would also give them a Continue card: a product change.
+*Rejected after trying it on the built site:* reading the saved game's status in the chrome,
+the first draft's design. Wyrdle, Blockdoku and Loose Ends never report "finished" to the
+chrome; Align and Orchard Drop have no saved status at all; giving up leaves the status
+unchanged, so the next start is missed; and Start on the sheet after a finished game matched
+two rules and counted twice. *Accepted cost:* two or three lines in each of 18 games. A
+browser test over the shipped list fails for any game that does not make the calls.
 
 **A page, not a section of the settings sheet (R24).** The panel lists 40 or more lines and
 its own buttons, and the other two apps use a page. It is linked from the game bar's ⋯ menu,
@@ -82,8 +87,9 @@ Replaces "No backend, no telemetry-home, no ads, no dark patterns" in `docs/BUIL
 > played. Counting is on by default. Everything it sends is shown on the Usage data page,
 > where it can be turned off.
 
-The page's two sentences about the receiver are croft-pwa's, copied word for word from its
-`src/pages/metrics.ts`.
+The page's two sentences about the receiver are croft-pwa's. They are private to its own page
+today, so `croft-pwa/tally` exports them first and fun shows them from the package: no copy to
+drift, here or on the next two sites.
 
 ### The counters: 113 wire names of 512
 
@@ -98,40 +104,44 @@ Read at `cf29ad7`, 2026-12-22.
 |---|---|---|
 | V1 | 18 games ship; the placeholder is a development fixture | `src/registry.ts` `SHIPPED` |
 | V2 | Every game mounts through `mountGame`; opening is recorded beside `noteOpened` | `src/chrome.ts` |
-| V3 | The snapshot is taken after every `frame.update()` through `frameUpdateHook` | `src/chrome.ts` |
-| V4 | 16 of 18 games report `in-progress` or `finished`; Align and Orchard Drop do not | grep for `"finished"` in `src/games` |
-| V5 | `startedAt` is the snapshot's own time in all 16 | grep for `startedAt` |
-| V6 | All 18 games declare `onStart`, called only by the sheet's Start button | grep; `src/game-frame.ts` |
+| V3 | Every game deals new boards in one to three functions of its own, and has one place where its rules end a board | searched in all 18, and the irregular ones read; `startGame`, `startLevel`, `startDaily`, `startDeal`, `start` |
+| V4 | The saved status cannot carry these counts | the browser suite (461 tests) run on an instrumented copy of the built site: Wyrdle, Blockdoku and Loose Ends never reported "finished", and their code shows why: the end screen is drawn without a frame update |
+| V5 | A finished saved game offers no Continue | `src/game-frame.ts` `renderStart` |
+| V6 | Opening a shared result overwrote the visitor's own saved game | reproduced: 2048 at score 36 came back at 0. Fixed by F1 |
 | V7 | The panel's two style variables, `--border` and `--font-mono`, exist in fun | `tokens.css`; `panel.css` |
 | V8 | There are four skins; the accessibility matrix covers shared pages under each | `src/skins.ts`; `tests/a11y-matrix.spec.ts` |
 | V9 | fun has no content security policy and no offline worker, so neither needs a change | grep: no hits |
-| V10 | fun's deploy job builds in `build` and publishes from `main` only | `.github/workflows/deploy.yml` |
+| V10 | The `build` job runs for pull requests too; only the upload and publish are limited to `main`. So the address must be conditional on the ref | `.github/workflows/deploy.yml` |
 | V11 | A game's name fits the contract's grammar with a leading digit after `feature_` | contract § 2 pattern run on `feature_2048_opened`: matches |
 
 ## Phases
 
-### Phase 0: Discovery
-- [ ] **D1: Does the snapshot reach `finished` in all 16 games, and what does each entry look
-  like?** Probe: in the built app, log each snapshot's status for each game through Play,
-  finish, Play again, Continue, `?seed=` and `?r=`. Success: a table of status sequences for
-  all 16. Watch: a shared result whose "Play today's board" button starts a game without
-  passing through finished; if so, that start needs its own rule. Disposition: the table
-  becomes phase 3's test cases.
-- [ ] **D2: Does the pinned package pass fun's CI?** An earlier probe was blocked by the
-  licence check; croft-pwa has since gained a `license` field. Probe: phase 1's own draft pull
-  request. Success: `security / deps` shows no new finding.
+### Phase 0: Before counting
+- [x] **D1: Does the saved status carry started and finished?** No (V4). The design changed.
+- [ ] **F1: A shared result must not overwrite the visitor's saved game.** Its own pull request,
+  first, because it loses players' games today. It also makes Play after a shared result behave
+  as a player expects: their own Continue card, or the poster.
+- [ ] **P1: `croft-pwa/tally` exports the two receiver sentences**, and croft-pwa's own page uses
+  the export. fun pins the commit that has it.
+- [ ] **D2: Does the pinned package pass fun's CI?** An earlier probe was blocked by the licence
+  check; croft-pwa has since gained a `license` field. Probe: phase 1's own draft pull request.
+  Success: `security / deps` shows no new finding. If it does not pass: stop and fix it in
+  croft-pwa. Disposition: throwaway.
 
 ### Phase 1: The list
 **Changes:** `package.json` with its lockfile; `src/usage/registry.ts`; `tally-registry.json`.
 Test: `tests/usage-registry.test.ts`.
 **Tests:** the wire list is exactly 113 names; every shipped game has its three; the
-placeholder has none; `registryProblem` finds nothing; the committed file equals the module.
+placeholder has none; `registryProblem` finds nothing; the committed file equals the module;
+every name the page code can record is declared, and the reverse.
 **Done when:** adding a made-up game to `SHIPPED` fails the test with the receiver message.
 **Validation:** `npm run test`.
+**Depends on:** P1.
 
 ### Phase 2: Pages and opened games
-**Changes:** `src/usage/app.ts`; `src/chrome.ts`; `src/how-to-page.ts`. Tests: a unit file
-and `tests/usage.spec.ts`.
+**Changes:** `src/usage/app.ts`; `src/chrome.ts`; `src/how-to-page.ts`; `build.mjs` (puts the
+receiver address, empty by default, into the bundle). Tests: a unit file and
+`tests/usage.spec.ts`.
 **Tests:** published origin with an address sends, without one logs; any other host logs under
 its own storage name; a throwing storage does not break a mount; home, how-to and one game
 each count once; the sign-in return page counts nothing.
@@ -139,68 +149,89 @@ each count once; the sign-in return page counts nothing.
 **Depends on:** 1.
 
 ### Phase 3: Started and finished
-**Changes:** `src/usage/play.ts` (pure); `src/chrome.ts`; `src/game-frame.ts` (tells the chrome
-that the sheet's Start was pressed).
-**Tests:** one case per row of the table above, from D1's real sequences; a browser test that
-plays a game of checkers to its end with `?fast=1` (honoured by checkers, chess, cribbage,
-Othello and Color Sort).
-**Done when:** play, finish, play again reads opened 1, started 2, finished 1.
+**Changes:** `src/usage/play.ts` (the pure rule), `src/contract.ts` (the service), `src/chrome.ts`,
+then the games in five commits:
+- **3a** the rule, the service and checkers.
+- **3b** chess, Othello, Drop 4, Dots and Boxes, Furrow, cribbage.
+- **3c** 2048, solitaire, Wyrdle, Blockdoku, Bubble.
+- **3d** Mahjong, Color Sort, Trio Tumble, Loose Ends (levels, saved boards, pickers).
+- **3e** Align, Orchard Drop.
+
+**Unit tests of the rule:** began, ended, began gives 2 and 1; ended twice gives 1; ended with
+nothing playing gives 0; resumed then ended gives 0 and 1; began twice (a give-up) gives 2 and 0.
+**Browser test, one row per shipped game** (`tests/usage-play.spec.ts`): press Play on the start
+screen: started 1. Reload and Continue, where the game has one: still 1. Drive it to its end
+through its existing test hook: finished 1. Change a setting on the result: still 1. Play again
+or Next level: started 2, finished 1. The rows are keyed by `SHIPPED`, so a new game without a
+row fails.
+**Also:** Start on the sheet after a finish adds one, not two; "I'm done" then Play again gives
+started 2, finished 0; a shared result gives 0 and 0; Loose Ends' picker counts nothing until a
+level is tapped; Trio Tumble's Restart and Color Sort's restart count nothing.
+**Done when:** the table passes in both browser engines.
 **Mutation:** hand mutations of `play.ts` after its commit; survivors classed.
-**Depends on:** D1, 2.
+**Depends on:** F1, 2.
 
-### Phase 4: Align and Orchard Drop finish
-**Changes:** `src/contract.ts` and `src/chrome.ts` (the optional service); `align.ts`;
-`orchard-drop.ts`. Four files, so two commits: the service with Align, then Orchard Drop.
-**Tests:** each game, driven to its end, counts finished once; a shared result counts none.
-**Depends on:** 3.
-
-### Phase 5: The Usage data page
-**5a:** `src/usage-page.ts`, `build.mjs` (page, script, `panel.css`, the published list),
-`styles.css`. **5b:** links in `src/chrome.ts`, `src/home.ts`, `src/how-to-page.ts`.
+### Phase 4: The Usage data page
+**4a:** `src/usage-page.ts`, `build.mjs` (page, script, `panel.css`, the published list),
+`styles.css`. **4b:** links in `src/chrome.ts`, `src/home.ts`, `src/how-to-page.ts`.
 **Tests:** play a game, follow the menu link, find its three counters at 1 and in the next
 report; turn sharing off, reload, still off; the page joins the accessibility matrix under all
 four skins and has no sideways scroll at 320, 360 and 390 pixels; its buttons are at least 44
-pixels high; the two receiver sentences equal croft-pwa's.
-**Depends on:** 2.
+pixels high; the page shows the two sentences the package exports.
+**Changelog:** an entry in this pull request: the page exists, counts stay on the device.
+**Depends on:** 3.
 
-### Phase 6: Sending on
-1. croft-stack: `tally/deploy/registries/fun.json`, the deploy test's list, a `TODO.md` line.
+### Phase 5: Sending on
+1. croft-stack: `tally/deploy/registries/fun.json`; the two tests that pin the set of files
+   (`croft-tally/tests/tally_deploy.rs`, `tests/tally_activation.bats`); a `TODO.md` line.
    Converge **only after the owner has seen the dry run and said yes**. Read back the hash.
-2. fun, one pull request: the address in the deploy build only; the wording above; the README's
-   "no account and no server" line; `CLAUDE.md`; the changelog.
+2. fun, one pull request: the address in `.github/workflows/deploy.yml`, on the build step and
+   only for `main`; a test like arecipe's `deploy-builds.spec.ts` that it is there once,
+   conditional, and nowhere else; the wording above; the README; `CLAUDE.md`; the changelog.
 3. One supervised visit with sharing on: 200, nothing dropped. One with sharing off: no
    request. Then fun appears on `tally.croft.ing/overview/`.
-4. CroftC: the consumer in `SHARED-CODE.md` and its copies row; the focus line.
+4. CroftC: the consumer in `SHARED-CODE.md` and its copies row; the focus line; and a workspace
+   audit check that each app's published list equals the receiver's copy. fun's own test cannot
+   see the receiver, so without this a later game could send names that are silently dropped.
 **Done when:** `tally show` on the host lists fun's names with nothing dropped.
-**Rollback:** take the address out of the deploy build and redeploy; `tally forget` removes bad
-totals.
-**Depends on:** 1 to 5.
+**Rollback:** the reliable stop is on the receiver: set fun's `accept` to off. Then take the
+address out of the deploy build and redeploy; pages already open keep sending until reloaded.
+`tally forget` removes bad totals.
+**Depends on:** 1 to 4.
 
 ## Documentation Impact
 
-- `docs/BUILDING-GAMES.md`, `README.md`, `CLAUDE.md` — phase 6. The adding-a-game steps in
-  `docs/BUILDING-GAMES.md` gain "the receiver learns the names first" — phase 1.
-- `CHANGELOG.md` — phase 6; nothing a player sees is announced before it is true.
-- Left as they are, dated records or still true: the old plans that say "no telemetry";
-  `src/record.ts`, `src/signin/index.ts` and Color Sort's "Nothing is sent until you say so",
-  which are about a player's saved record. The last is read again in phase 6, because beside a
-  usage count it could mislead.
+- `docs/BUILDING-GAMES.md` — phase 3 adds the `play` calls to the game standard; phase 1 adds
+  "the receiver learns the names first" to the steps for adding a game; phase 5 replaces the
+  "no telemetry-home" line with the approved wording.
+- `README.md`, `CLAUDE.md` — phase 5. The README's "runs offline with no account and no server"
+  is about playing and checking a result, which stays true; it gains the approved wording after it.
+- `CHANGELOG.md` — F1, phase 4 and phase 5, each saying only what is true when it lands.
+- Kept, still true: the solitaire and Trio Tumble guides' "no account, no server" and
+  `docs/TRIO-TUMBLE-STORY.md`, which are about checking a result or keeping progress;
+  `docs/BUILDING-GAMES.md`'s "fully client-side", about where the game runs; `src/record.ts` and
+  `src/signin/index.ts`, about a player's saved record. Old plans are dated records.
+- Changed in phase 5: Color Sort's "Nothing is sent until you say so". Beside a usage count it
+  could mislead, so it will name what it means: the player's record.
 
 ## Delivery shape
 
-Two fun pull requests: phases 1 to 5 (counts and shows, sends nothing), then phase 6. One in
-croft-stack between them. Gate: `npm run gate`. Merge on green with a merge commit; claim
+In order: F1 (fun), P1 (croft-pwa), fun phases 1 to 4 (counts and shows, sends nothing),
+croft-stack's list and converge, fun phase 5, CroftC. Gate: `npm run gate`. Merge on green with a merge commit; claim
 files for landings and for the converge.
 
 ## Concurrency Map
 
-All phases sequential: 2, 3, 4 and 5b edit `src/chrome.ts`.
+F1 and P1 are in different repos and can run side by side. Phases 1 to 5 are sequential: 2, 3
+and 4b edit `src/chrome.ts`.
 
 ## Open Questions
 
-None for the owner. Decided by agent, for override: an optional `finished()` service for the
-two games without snapshots; restarting the same deal is not a new start; no footer on a
-game's own screen; a shared result counts as opened only.
+None for the owner. Decided by agent, for override:
+1. Giving up is not finished.
+2. Restarting the same deal, or being put back on your own half-done board, is not a start.
+3. A shared result counts as opened only.
+4. No footer on a game's own screen; its menu links to the page.
 
 ## Review Log
 
@@ -209,15 +240,45 @@ Searched `telemetry`, `analytics`, `tracking`, `no backend`, `no account`, `neve
 `startedAt`, `"finished"`, `onStart` in fun, and fun's name in croft-stack's registries. Base:
 `origin/main` `cf29ad7`. No open fun pull request and no other fun worktree.
 **Found:**
-- The first draft told a new game by `startedAt`. It cannot (V5). Replaced by the table.
+- The first draft told a new game by `startedAt`. It cannot: every game writes the
+  snapshot's own time there. Replaced by a table of status changes, itself replaced in Pass 2.
 - "Play again" and "Next level" bypass `onStart`, so the finished-to-in-progress row is needed.
-- Color Sort tells players "Nothing is sent until you say so". Added to phase 6.
+- Color Sort tells players "Nothing is sent until you say so". Added to the last phase.
 **Concurrency:** no changes, map confirmed.
 **Confirmed:** V1 to V11.
 
+### Pass 2: Independent review — 2026-12-22
+Two read-only reviewers (one on outcomes and failures, one on facts and consistency), given the
+plan and the code. The findings taken were re-checked against the files or the built site.
+**Taken:**
+- Status inference fails in five games, misses starts after a give-up, and counts twice after a
+  finished game. Phase 3 redesigned; the old phase 4 folded into it.
+- A shared result overwrites the visitor's save. Reproduced, wider than this plan: F1.
+- Loose Ends' Start opens a picker; Trio Tumble's Play can put back a saved board. Both in the rule.
+- The browser test never pressed Play, because `?fast=1` skips the start screen. It now does.
+- The build runs on pull requests, so the address must be conditional, with a test (V10, phase 5).
+- `build.mjs` was missing from phase 2; the changelog entry from the first pull request.
+- "The sentences equal croft-pwa's" could not be tested. The package exports them instead (P1).
+- A receiver that lacks a new game's names drops them silently. An audit check in phase 5.
+- Rollback now leads with the receiver's switch. The second test that pins the files is named.
+- Each "no server" line has a decision and a reason.
+**Not taken:** changing the approved wording's "no backend". The owner approved those words.
+**Confirmed by the reviewers:** 113 names, the 18 games, one `mountGame`, no page policy or
+offline worker, licences compatible, phase 5's order leaves no window, and counts made before
+sending is on are not sent later.
+
+### Pass 3: Quality gates — 2026-12-22
+Deliverable: the owner can read, per game, how often it was opened, started and finished; observed
+as fun's row on `tally.croft.ing/overview/`. Spot-check base: `cf29ad7`, unchanged on `origin/main`.
+**TDD ordering:** every phase opens with named tests; phase 3's five commits each add their rows
+first. **Tests that can fail:** the rule's cases name the edges (twice, none playing, after a
+resume, after a give-up); the table is keyed by the shipped list, not a copy of it.
+**Observability:** one console warning per failure; the Usage data page itself shows each count.
+**Validation:** the converge is the one external write: dry run shown, owner's yes, hash read back.
+**Discovery:** D1 answered now rather than deferred; D2 has a stop. **Concurrency:** map updated.
+**Documentation impact:** moved into the phases that trigger it. **Confirmed ready:** yes.
+
 ## Next pass
 
-Pass 2, two independent reviewers (owner's choice of number and model), read-only.
-Worktree: `CroftC/worktrees/usage-measurement/fun`, branch `claude/usage-measurement-fun`.
-Attack first: the table of what counts as started, D1's shared-result case, and whether
-phase 6's order can leave a window where the site sends names the receiver lacks.
+Execution, starting with F1 and P1. Worktrees under `CroftC/worktrees/usage-measurement/`;
+fun's branch is `claude/usage-measurement-fun`.
