@@ -84,7 +84,7 @@ rand_chacha = { version = "=0.3.1", default-features = false }
 
 # Serialization (golden vectors, board state, documents) + hashing (state hash).
 serde = { version = "=1.0.228", features = ["derive"] }
-serde_json = "=1.0.145"
+serde_json = "=1.0.157"
 sha2 = "=0.10.9"
 hex = "=0.4.3"
 thiserror = "=2.0.18"

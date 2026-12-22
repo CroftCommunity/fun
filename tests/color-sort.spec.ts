@@ -6,6 +6,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { boardTopStable } from "./helpers/board-top.js";
 
+import { flipToggle } from "./helpers/toggle.js";
+
 async function ready(page: Page): Promise<void> {
   await expect(page.locator(".cs-board")).toBeVisible();
   await page.waitForFunction(() => Boolean(window.__colorSort));
@@ -153,10 +155,9 @@ test("Strict mode is a preference: it takes the Undo verb away and gives it back
   await expect(page.locator('.gf-verb[data-verb="undo"]')).toHaveCount(1);
   await page.setViewportSize({ width: 390, height: 844 }); // Settings is a sheet on a phone
   await page.locator('.gf-verb[data-verb="settings"]').click();
-  const strict = page.locator('.gf-sheet [data-setting="strict"] .sheet-toggle-input');
-  await strict.click({ force: true });
+  await flipToggle(page, ".gf-sheet", "strict");
   await expect(page.locator('.gf-verb[data-verb="undo"]')).toHaveCount(0);
-  await strict.click({ force: true });
+  await flipToggle(page, ".gf-sheet", "strict");
   await expect(page.locator('.gf-verb[data-verb="undo"]')).toHaveCount(1);
 });
 
