@@ -266,25 +266,27 @@ jobs:
       # the job's 30-minute timeout with it — reddening a run whose `rust` and
       # `build` jobs had already passed. Nothing in the diff went near it.
       #
-      # `timeout 300` is what makes this work: the failure mode is a *stall*, not
+      # The `timeout` is what makes this work: the failure mode is a *stall*, not
       # an error, so a bare retry loop would sit in the same hung download until
       # the job timeout. Bound each attempt, then retry.
       - name: Install Playwright browsers + system deps (retried)
         run: |
-          for attempt in 1 2 3; do
-            if timeout 300 npx playwright install --with-deps ${{ matrix.browser }}; then
+          for attempt in 1 2 3 4 5 6; do
+            if timeout 150 npx playwright install --with-deps ${{ matrix.browser }}; then
               exit 0
             fi
             echo "::warning::playwright install attempt $attempt failed or stalled; retrying"
             # `timeout` stops npx, not the apt-get it started under sudo: that one kept the
             # package lock, and attempts 2 and 3 failed on it at once (runs 51161862933 and
             # 51164286389, 2026-12-22, three shards). Stop it, and let dpkg finish anything
-            # it was part way through. What was downloaded stays in apt's cache.
+            # it was part way through. What was downloaded stays in apt's cache, so each attempt
+            # goes on from the last. Many short ones, because a slow mirror gives data at the
+            # start of an attempt and then stalls; a healthy install takes 10 s to 2 min.
             sudo pkill -x apt-get || true
             sleep 10
             sudo dpkg --configure -a
           done
-          echo "::error::playwright install failed three times — suspect an apt/CDN outage, not this commit"
+          echo "::error::playwright install failed six times — suspect an apt/CDN outage, not this commit"
           exit 1
       - run: npm run e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/3
         env:
