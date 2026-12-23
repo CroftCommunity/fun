@@ -300,10 +300,9 @@ test("the tutor's explained options survive a re-render on the same position", a
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.gf-verb[data-verb="settings"]').click();
-  const tutor = page.locator('.gf-sheet [data-setting="tutor"] .sheet-toggle-input');
-  await tutor.click({ force: true }); // hide  -> render()
+  await flipToggle(page, ".gf-sheet", "tutor"); // hide  -> render()
   await expect(page.locator(".checkers-tutor")).toHaveCount(0);
-  await tutor.click({ force: true }); // show  -> render()
+  await flipToggle(page, ".gf-sheet", "tutor"); // show  -> render()
 
   await expect(items).toHaveCount(before);
 });

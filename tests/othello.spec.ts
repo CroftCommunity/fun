@@ -323,10 +323,9 @@ test("the tutor's explained options survive a re-render on the same position", a
   const before = await items.count();
 
   await page.locator('.gf-verb[data-verb="settings"]').click();
-  const tutor = page.locator('.gf-sheet [data-setting="tutor"] .sheet-toggle-input');
-  await tutor.click({ force: true }); // hide  -> render()
+  await flipToggle(page, ".gf-sheet", "tutor"); // hide  -> render()
   await expect(page.locator(".othello-tutor")).toHaveCount(0);
-  await tutor.click({ force: true }); // show  -> render()
+  await flipToggle(page, ".gf-sheet", "tutor"); // show  -> render()
 
   await expect(items).toHaveCount(before);
 });
