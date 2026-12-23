@@ -1,7 +1,7 @@
 # Usage counts on the shelf (tally, roadmap M6)
 
-**Status:** Phases 1 to 4 built 2026-12-22 (fun #101). Phase 5: the receiver's copy landed (croft-stack #77), the converge waits for the owner, and the change that turns sending on waits for the converge.
-Nothing is built, apart from one fix that came out of the review (phase 0, F1).
+**Status:** LANDED 2026-12-22: fun #99 (F1), #101 (phases 1 to 4) and #102 (phase 5). The
+published shelf counts and sends, and the receiver holds its list (croft-stack #77, converged the same day).
 
 Parent: discovery `alpha/plans/2026-11-29-plan-usage-measurement-roadmap.md` (M6; R23, R24,
 R28, R30). Contract: croft-pwa `docs/TALLY-CONTRACT.md`, version 3. Worked example: arecipe

@@ -336,6 +336,81 @@ describe("renderGameFrame — toasts and verb buttons", () => {
   });
 });
 
+// A press that starts on one element and ends on its replacement is no click, so
+// update() must never replace a button that is still declared.
+describe("renderGameFrame — a verb button outlives update()", () => {
+  const buttons = (frame: { root: HTMLElement }): HTMLButtonElement[] => [
+    ...frame.root.querySelectorAll<HTMLButtonElement>(".gf-verb"),
+  ];
+  const ids = (frame: { root: HTMLElement }): (string | undefined)[] => buttons(frame).map((b) => b.dataset.verb);
+
+  it("keeps every still-declared button, Settings included, and never takes one out of the page", async () => {
+    const frame = renderGameFrame(host, spec());
+    const before = buttons(frame);
+    const removed: Node[] = [];
+    const watch = new MutationObserver((records) => removed.push(...records.flatMap((r) => [...r.removedNodes])));
+    watch.observe(frame.root.querySelector(".gf-dock")!, { childList: true, subtree: true });
+    frame.update(spec());
+    await Promise.resolve();
+    watch.disconnect();
+    expect(buttons(frame)).toEqual(before);
+    expect(buttons(frame).every((b, i) => b === before[i])).toBe(true);
+    expect(removed).toEqual([]);
+  });
+
+  it("a kept button shows the new label, icon, emphasis and disabled state", () => {
+    const frame = renderGameFrame(host, spec({ verbs: [{ ...verb("hint"), primary: true, disabled: true }] }));
+    const btn = buttons(frame)[0]!;
+    expect([btn.disabled, btn.classList.contains("primary")]).toEqual([true, true]);
+    frame.update(spec({ verbs: [{ ...verb("hint"), label: "Show me", icon: "✦" }] }));
+    expect(buttons(frame)[0]).toBe(btn);
+    expect(btn.querySelector(".gf-verb-label")?.textContent).toBe("Show me");
+    expect(btn.querySelector(".gf-verb-icon")?.textContent).toBe("✦");
+    expect([btn.disabled, btn.classList.contains("primary")]).toEqual([false, false]);
+    frame.update(spec({ verbs: [{ ...verb("hint"), primary: true, disabled: true }] }));
+    expect([btn.disabled, btn.classList.contains("primary")]).toEqual([true, true]);
+  });
+
+  it("a kept button runs the newest onPress, once", () => {
+    const calls: string[] = [];
+    const press = (name: string): Verb => ({ ...verb("hint"), onPress: () => calls.push(name) });
+    const frame = renderGameFrame(host, spec({ verbs: [press("first")] }));
+    frame.update(spec({ verbs: [press("second")] }));
+    frame.update(spec({ verbs: [press("third")] }));
+    buttons(frame)[0]!.click();
+    expect(calls).toEqual(["third"]);
+  });
+
+  it("swapping one verb for another leaves its neighbours in place, in the declared order", async () => {
+    const frame = renderGameFrame(host, spec({ verbs: [verb("undo"), verb("hint"), verb("new")] }));
+    const [undo, hint, fresh, settings] = buttons(frame);
+    const removed: Node[] = [];
+    const watch = new MutationObserver((records) => removed.push(...records.flatMap((r) => [...r.removedNodes])));
+    watch.observe(frame.root.querySelector(".gf-dock")!, { childList: true, subtree: true });
+    frame.update(spec({ verbs: [verb("undo"), verb("stuck"), verb("new")] }));
+    await Promise.resolve();
+    watch.disconnect();
+    expect(ids(frame)).toEqual(["undo", "stuck", "new", "settings"]);
+    expect(removed).toEqual([hint]);
+    const after = buttons(frame);
+    expect(after[0] === undo && after[2] === fresh && after[3] === settings).toBe(true);
+  });
+
+  it("verbs that change places are shown in the declared order", () => {
+    const frame = renderGameFrame(host, spec({ verbs: [verb("undo"), verb("hint"), verb("new")] }));
+    frame.update(spec({ verbs: [verb("new"), verb("undo")] }));
+    expect(ids(frame)).toEqual(["new", "undo", "settings"]);
+  });
+
+  it("keyboard focus stays on the button across an update", () => {
+    const frame = renderGameFrame(host, spec());
+    const undo = buttons(frame)[0]!;
+    undo.focus();
+    frame.update(spec());
+    expect(document.activeElement).toBe(undo);
+  });
+});
+
 describe("renderGameFrame — a game hears the common rows change", () => {
   it("onSettingsChange fires after a common row's own onChange, from the sheet and from the rail panel", () => {
     const stored: boolean[] = [];

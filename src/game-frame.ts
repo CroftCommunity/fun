@@ -249,15 +249,34 @@ function patchMeter(slot: HTMLElement, m: Meter): void {
   }
 }
 
-function renderVerb(v: Verb): HTMLButtonElement {
+/** A dock button and the verb it stands for now. */
+interface VerbButton {
+  readonly btn: HTMLButtonElement;
+  readonly verb: Verb;
+}
+
+/** Setting the same text again still swaps the text node, and WebKit drops a press begun on the old one. */
+function setText(node: Element, text: string): void {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+/** Bring a verb's button up to date in place; the element itself is never swapped. */
+function patchVerb(btn: HTMLButtonElement, v: Verb): void {
+  btn.classList.toggle("primary", v.primary === true);
+  btn.disabled = v.disabled === true;
+  setText(btn.querySelector(".gf-verb-icon")!, v.icon);
+  setText(btn.querySelector(".gf-verb-label")!, v.label);
+}
+
+/** `onClick` looks the verb up at press time: a kept button outlives the spec it came from. */
+function renderVerb(v: Verb, onClick: (id: string) => void): HTMLButtonElement {
   const btn = el(
     "button",
-    { class: v.primary ? "gf-verb primary" : "gf-verb", type: "button", "data-verb": v.id },
-    el("i", { class: "gf-verb-icon", "aria-hidden": "true" }, v.icon),
-    el("span", { class: "gf-verb-label" }, v.label),
+    { class: "gf-verb", type: "button", "data-verb": v.id },
+    el("i", { class: "gf-verb-icon", "aria-hidden": "true" }),
+    el("span", { class: "gf-verb-label" }),
   );
-  btn.disabled = v.disabled === true;
-  btn.addEventListener("click", () => v.onPress(btn));
+  btn.addEventListener("click", () => onClick(v.id));
   return btn;
 }
 
@@ -575,21 +594,37 @@ export function renderGameFrame(host: HTMLElement, spec?: GameFrameSpec, opts: G
   };
 
   let dock: HTMLElement | null = null;
-  const settingsButton = (): HTMLButtonElement => {
-    const btn: HTMLButtonElement = renderVerb({
-      id: "settings",
-      label: "Settings",
-      icon: "☰",
-      onPress: (b) => openSheet("settings", b),
-    });
-    return btn;
+  let dockButtons: ReadonlyMap<string, VerbButton> = new Map();
+  const settingsVerb: Verb = {
+    id: "settings",
+    label: "Settings",
+    icon: "☰",
+    onPress: (b) => openSheet("settings", b),
   };
+  const pressVerb = (id: string): void => {
+    const pressed = dockButtons.get(id);
+    pressed?.verb.onPress(pressed.btn);
+  };
+  // A press that starts on one element and ends on its replacement is no click, so
+  // a verb still declared keeps its button, and that button is never moved out of
+  // the page: the ones that went are removed first, then new ones are slotted in.
   const renderDock = (verbs: readonly Verb[]): void => {
-    const next = el("div", { class: "gf-dock" }, ...verbs.map(renderVerb), settingsButton());
-    if (dock) dock.replaceWith(next);
-    else if (extra) extra.before(next);
-    else root.append(next);
-    dock = next;
+    if (!dock) {
+      dock = el("div", { class: "gf-dock" });
+      root.append(dock); // before the rail's panel, which is always rendered after it
+    }
+    const next = [...verbs, settingsVerb].map((verb): VerbButton => {
+      const btn = dockButtons.get(verb.id)?.btn ?? renderVerb(verb, pressVerb);
+      patchVerb(btn, verb);
+      return { btn, verb };
+    });
+    const nextButtons = new Map(next.map((b) => [b.verb.id, b]));
+    for (const [id, { btn }] of dockButtons) if (!nextButtons.has(id)) btn.remove();
+    next.forEach(({ btn }, i) => {
+      const at = dock!.children[i] ?? null;
+      if (at !== btn) dock!.insertBefore(btn, at);
+    });
+    dockButtons = nextButtons;
   };
   if (spec) {
     renderDock(spec.verbs);
