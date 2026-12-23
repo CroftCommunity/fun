@@ -12,6 +12,9 @@ earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-22 **frame:** a tap on a game's bottom buttons is no longer lost when the game redraws
+  while the finger is down. The buttons were replaced on every redraw; now they stay and only what
+  changed on them is updated. Keyboard focus stays on the button too.
 - 2026-12-22 **shelf:** the published shelf sends its usage counts to the usage receiver, at
   `tally.croft.ing`. Sharing is on by default; the Usage data page shows exactly what is sent
   and turns it off. Pull request and local builds send nothing. Color Sort's sign-in offer now

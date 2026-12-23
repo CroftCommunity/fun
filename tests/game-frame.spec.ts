@@ -51,6 +51,35 @@ test("pressing a verb that changes a meter moves the stage by zero pixels", asyn
   expect(await top(page, ".placeholder-game")).toBe(gameBefore);
 });
 
+test("a tap that is down while the game updates still counts", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); // the rail has no Settings button
+  await page.goto("/placeholder/?play=1");
+  await ready(page);
+  const settings = (await page.locator('.gf-verb[data-verb="settings"]').boundingBox())!;
+  await page.mouse.move(settings.x + settings.width / 2, settings.y + settings.height / 2);
+  await page.mouse.down();
+  // The placeholder's verb updates the frame, as a game does on its own clock.
+  await page.locator('.gf-verb[data-verb="poke"]').evaluate((b: HTMLButtonElement) => b.click());
+  await expect(page.locator(".gf-stat-value")).toHaveText("1");
+  await page.mouse.up();
+  await expect(page.locator(".gf-sheet")).toBeVisible();
+});
+
+// A button now keeps keyboard focus after it is pressed, so a game's own Space key
+// must not press it a second time.
+test("in Align, Space after a tap on Hint drops the piece and does not ask for another hint", async ({ page }) => {
+  await page.goto("/align/?play=1");
+  const hint = page.locator('.gf-verb[data-verb="hint"]');
+  await expect(hint).toBeVisible();
+  await hint.click();
+  await hint.focus();
+  await hint.evaluate((b) => {
+    b.addEventListener("click", () => b.setAttribute("data-pressed-again", ""));
+  });
+  await page.keyboard.press("Space");
+  await expect(hint).not.toHaveAttribute("data-pressed-again");
+});
+
 // --- Phase 2a: the chrome mounts the frame for every game; the header is one row ---
 
 const PLAYABLE = REGISTRY.filter((g) => g.status === "playable").map((g) => g.id);
