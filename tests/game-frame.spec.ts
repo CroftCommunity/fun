@@ -8,6 +8,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { REGISTRY } from "../src/registry.js";
+import { boardTopStable } from "./helpers/board-top.js";
 import { flipToggle } from "./helpers/toggle.js";
 
 async function ready(page: Page): Promise<void> {
@@ -37,6 +38,15 @@ test("the bands are the reserved heights, to the pixel, on a phone", async ({ pa
   expect(await h(".gf-game-bar")).toBe(48);
   expect(await h(".gf-meters")).toBe(56);
   expect(await h(".gf-dock")).toBe(72);
+});
+
+// Every game's "the board does not move" test asks for more than five frames, and a slow
+// machine can paint fewer than that while a quick action runs.
+test("the board-top sampler keeps watching past an action that is over at once", async ({ page }) => {
+  await page.goto("/placeholder/?play=1");
+  await ready(page);
+  const v = await boardTopStable(page, ".gf-stage", async () => {});
+  expect(v.frames).toBeGreaterThan(5);
 });
 
 test("pressing a verb that changes a meter moves the stage by zero pixels", async ({ page }) => {
@@ -71,6 +81,8 @@ test("in Align, Space after a tap on Hint drops the piece and does not ask for a
   await page.goto("/align/?play=1");
   const hint = page.locator('.gf-verb[data-verb="hint"]');
   await expect(hint).toBeVisible();
+  // Hint is on screen before the engine has loaded, and until then Space is not yet Align's key.
+  await page.waitForFunction(() => Boolean(window.__align));
   await hint.click();
   await hint.focus();
   await hint.evaluate((b) => {

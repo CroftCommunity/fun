@@ -56,6 +56,9 @@ export function sample(getTop: () => number | null, raf: (cb: () => void) => voi
   };
 }
 
+/** Every caller asks for more frames than this before it believes the verdict. */
+const MIN_FRAMES = 5;
+
 /**
  * Sample `selector`'s top across `action` in the page and judge it. The element is
  * re-queried every frame, because a game re-renders with `replaceChildren`.
@@ -74,6 +77,9 @@ export async function boardTopStable(page: Page, selector: string, action: () =>
     tick();
   }, selector);
   await action();
+  // A slow machine paints few frames during a quick action. Watch on until there are enough to
+  // judge; if the page paints none, this times out rather than passing on nothing.
+  await page.waitForFunction((min) => (window as unknown as { __bt: { tops: number[] } }).__bt.tops.length > min, MIN_FRAMES);
   const tops = await page.evaluate(() => {
     const w = window as unknown as { __bt: { tops: number[]; stopped: boolean } };
     w.__bt.stopped = true;
