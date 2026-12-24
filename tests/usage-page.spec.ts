@@ -36,6 +36,13 @@ test("the page says the owner's two sentences, and whose each is", async ({ page
   await expect(page.locator('[data-tally^="registry:"]').last()).toHaveAttribute("data-tally", "registry:active_device");
 });
 
+test("the introduction names the once-a-day counts, and what else turns sharing off", async ({ page }) => {
+  await page.goto("/usage/");
+  const introduction = page.getByText("The shelf counts how it is used");
+  await expect(introduction).toContainText("and, once a day, roughly where in the world and on what kind of browser and device.");
+  await expect(introduction).toContainText("Sharing is on unless your browser asks sites not to share your data, or you turn it off here.");
+});
+
 test("a copy that is not the published site logs its reports and never says it sent one", async ({ page }) => {
   await page.goto("/usage/");
   await part(page, "send-now").click();

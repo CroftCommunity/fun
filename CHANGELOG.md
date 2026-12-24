@@ -12,6 +12,9 @@ earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-23 **shelf:** the Usage data page's introduction now names the once-a-day counts (roughly
+  where in the world, and what kind of browser and device), and says that sharing starts off in a
+  browser that asks sites not to share your data. What is counted and sent has not changed.
 - 2026-12-22 **frame:** a tap on a game's bottom buttons is no longer lost when the game redraws
   while the finger is down. The buttons were replaced on every redraw; now they stay and only what
   changed on them is updated. Keyboard focus stays on the button too.

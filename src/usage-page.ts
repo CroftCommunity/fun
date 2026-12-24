@@ -11,10 +11,12 @@ import { countPage, usage } from "./usage/app.js";
 import { REGISTRY } from "./usage/registry.js";
 
 const INTRODUCTION =
-  "The shelf counts how it is used: which games are opened, started and finished, and roughly " +
-  "how long pages take to appear. A count is a name and a number. It never says who played, " +
-  "what the score was, or which moves were made. Everything counted is on this page, along " +
-  "with exactly what the next report carries. Sharing is on unless you turn it off here.";
+  "The shelf counts how it is used: which games are opened, started and finished, roughly " +
+  "how long pages take to appear, and, once a day, roughly where in the world and on what kind " +
+  "of browser and device. A count is a name and a number. It never says who played, what the " +
+  "score was, or which moves were made. Everything counted is on this page, along with exactly " +
+  "what the next report carries. Sharing is on unless your browser asks sites not to share your " +
+  "data, or you turn it off here.";
 
 // Counted before the panel is drawn, so this visit is in what the panel shows.
 countPage("page_usage");
