@@ -65,6 +65,10 @@ files are the running, checkbox-level worklist.
 
 ## In flight / not yet moved
 
+- [wordtree.md](wordtree.md) — **adversarial, hidden information** (the second after cribbage): a
+  crossword tile game against the engine, with its own board, tile numbers and name, on ENABLE
+  (public domain). Phase 0b done 2026-12-27; plan `plans/2026-12-27-plan-wordtree.md`.
+
 - [emojiwars.md](emojiwars.md) — **the first Tier-3 game** (`docs/BUILDING-GAMES.md` §11), still
   living in `CroftCommunity/levelforge`. Decided to move into `fun`; **nothing moved yet**. Blocked
   on a layout decision (it has no Rust core) and on the catalog contract not knowing `tier: 3`
@@ -133,6 +137,12 @@ field:
    (and the Emscripten + runtime-untar class is discouraged, `docs/BUILDING-GAMES.md`).
 
 ## Cross-game open threads (span more than one game)
+
+- [ ] **A word game's record silently depends on its word list.** Wyrdle replays a non-word
+  as a no-op (`crates/wyrdle-core/src/game.rs:168-176`), so changing `allowed.txt` would make old
+  `?r=` shares fail verification as if tampered. WordTree pairs its lexicon digest with
+  `Game::VERSION` and says "recorded under an earlier dictionary" instead
+  (`plans/2026-12-27-plan-wordtree.md`); Wyrdle could adopt the same. Found 2026-12-27.
 
 - [x] **Every game page's `<title>` is a slug, not a name.** Closed 2026-08-30 (plan
   `2026-08-30-plan-game-frame.md` Phase 2b): `tools/registry-titles.mjs` reads
