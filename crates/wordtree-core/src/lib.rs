@@ -5,7 +5,9 @@
 
 #![warn(missing_docs)]
 
+pub mod board;
 pub mod dawg;
+pub mod play;
 pub mod tiles;
 
 /// Which word list a game was played under. Bumped whenever `data/lexicon.txt`
@@ -21,3 +23,6 @@ pub const MIN_WORD_LEN: usize = 2;
 
 /// The longest playable word: the board is 13 squares across.
 pub const MAX_WORD_LEN: usize = 13;
+
+/// Tiles in a full rack.
+pub const RACK_SIZE: usize = 7;

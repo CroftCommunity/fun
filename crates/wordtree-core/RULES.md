@@ -70,3 +70,52 @@ letter and scores 0). Counts and values are derived from WordTree's own lexicon 
 
 24 of the 78 letter tiles are vowels (a, e, i, o, u). The budget (80) is a draft
 (plan O3); Phase 5 tunes it by self-play and then freezes it.
+
+## The board
+
+13 by 13 squares (`board::SIZE`), laid out in `data/board.txt` as a tree: crowns in
+the canopy, Branches running up the limbs and out along the roots, the Seed in the
+centre of the trunk. Mirror-symmetric left to right only. **A draft:** Phase 5 tunes it
+by self-play and then freezes it, so the rules below are tested on purpose-built
+boards, never the shipped one.
+
+| Char | Square | Effect on a tile placed this turn |
+|---|---|---|
+| `.` | plain | none |
+| `S` | Seed | none; the first play must cover it |
+| `l` | Leaf | letter x2 |
+| `b` | Blossom | letter x3 |
+| `B` | Branch | word x2 |
+| `C` | Crown | word x3 |
+
+Draft counts: 4 Crowns, 12 Branches, 9 Blossoms, 16 Leaves, 1 Seed.
+
+**Where the next tile may go** (`Board::next_squares`, the UI's glow): an empty,
+unstaged square on a row or column that holds every tile staged so far this turn;
+on an empty board, that line must also hold the Seed; none once seven are staged.
+This keeps a play one line. Whether it connects and spells words is the play's
+check below.
+
+## A play
+
+`play::evaluate` checks a play and scores it without changing the board. A play is
+1 to 7 tiles (`RACK_SIZE`) on empty squares in one row or one column, with every
+square between the first and last filled by a new or existing tile. The first play
+covers the Seed; every later play has a new tile next to (not diagonal to) an
+existing one.
+
+**Words formed.** The longest run of tiles through the play along its line, if two
+or more letters, then for each new tile in line order the run across it, if two or
+more letters. A single tile reads across first. Every word formed must be in the
+dictionary; at least one must exist.
+
+**Scoring.** Per word: each tile's value (an Acorn's is 0), times the Leaf or
+Blossom under it if the tile is new; the sum, times every Branch and Crown under the
+word's new tiles. Premiums under earlier tiles count for nothing. The play scores
+the sum of its words, plus **Full Bloom** (35, a draft Phase 5 sets by self-play)
+when all seven rack tiles are played.
+
+**One error, always the same one.** Checks run in a fixed order: empty, too many
+tiles, off the board, occupied, the same square twice, not one line, a gap, missing
+the Seed or not connected, no word, then the first word in reading order that is
+not in the dictionary.

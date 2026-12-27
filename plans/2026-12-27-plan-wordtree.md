@@ -1,8 +1,9 @@
 # WordTree: a crossword tile game vs the engine
 
-**Status:** IN PROGRESS. Phases 0a, 0b and 1 done 2026-12-27: the study, the lexicon's source,
-and `wordtree-core`'s dictionary (committed list, versioned digest, minimal DAWG). Passes 1 to 3
-in the Review Log. Owner took every default in O1 to O6 (2026-12-27: "go with the defaults").
+**Status:** IN PROGRESS. Phases 0a, 0b, 1 and 2 done 2026-12-27: the study, the lexicon's source,
+the dictionary (committed list, versioned digest, minimal DAWG), and the board, tiles and scoring.
+Passes 1 to 3 in the Review Log. Owner took every default in O1 to O6 (2026-12-27: "go with the
+defaults").
 
 **Owner ask (2026-12-27):** "build a scrabble clone but once all branding and IP has to be
 distinct, let's call it WordTree", studying two references, then "build it to match the fun
@@ -285,7 +286,7 @@ over the list, a committed `data/lexicon.dawg` with a regeneration test (fresh b
 committed bytes), a test that enumerating the DAWG yields exactly `lexicon.txt`, `contains`, and a
 size ceiling test. The wasm embeds only the DAWG bytes. Also `crates/wordtree-core/RULES.md`.
 
-**Phase 2: `wordtree-core`, board, tiles, scoring.** Rules tested on **test boards** built with a
+**Phase 2: `wordtree-core`, board, tiles, scoring. DONE 2026-12-27.** Rules tested on **test boards** built with a
 `from_rows` helper, so tuning the production layout later re-locks nothing here.
 `tools/wordtree-tiles.mjs` (largest remainder, pinned output), placement legality, cross-word
 formation, every multiplier, Full Bloom. Edge cases: a word through two word multipliers, an Acorn
@@ -437,4 +438,26 @@ before acting on it.
   backticks rather than adding a shared `clippy.toml`.
 - `npm run test:rust` (whole workspace, pinned 1.97.1) passes; the crate also builds for
   `wasm32-unknown-unknown`.
+
+### Phase 2 execution, 2026-12-27
+
+- **Tiles derived in Rust, not a Node tool (a change from the plan).** A regeneration test
+  compares the committed `tiles::TILES` with a fresh `tiles::derive` on every gate run, which a
+  Node tool off the gate could not do. That needed `data/frequency.txt` committed (32,205 lines,
+  417 KB), which Phase 5's Easy vocabulary needs anyway. Its MIT notice is committed beside it.
+- **The weighting barely matters.** Frequency weighting moves letter shares by under a point
+  (S from 9.3% to 8.6%). Kept because it is principled and costs nothing more.
+- **Values in steps of √2, not 2.** Base-2 tiers topped out at 7, too little for a letter used
+  0.2% of the time. The table (E 7 tiles worth 1; J, Q, X, Z one tile worth 10) agreed with an
+  independent Python calculation.
+- **Draft values to tune in Phase 5:** the board layout (4 Crowns, 12 Branches, 9 Blossoms,
+  16 Leaves), the 80-tile budget, and Full Bloom at 35.
+- **Tests seen to bite.** Hand-applied mutations (a premium counted under an old tile, an Acorn
+  scored at face value, the gap check removed) each turned the scoring tests red.
+- **A slip, recorded.** A cross-check script comparing the RULES.md tile table to the source was
+  run on a line before `git commit` rather than gating it, and reported a mismatch while the
+  commit went ahead. The script was wrong (its pattern also matched a placeholder inside
+  `derive`); scoped to the literal, all 26 entries match. Every check before a commit is gated
+  with `&&` from here on.
+- `Board::set` was written and removed: nothing calls it until Phase 3 applies plays.
 
