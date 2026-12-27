@@ -53,6 +53,22 @@ Sorted, unique, lowercase `a-z`, one word per line, lengths 2 to 13.
      WordTree-owned addendum the tool applies, with its own changelog line (none exist yet).
 2. **Length 2 to 13.** A 13-wide board cannot hold a longer word: 12,594 words are dropped.
 
+## Second source: hermitdave/FrequencyWords (word frequency)
+
+- **What it is for.** How common each lexicon word is. It never decides what is a word. It
+  weights the tile derivation (Phase 2) and will limit the Easy engine's vocabulary (Phase 5).
+- **File:** `crates/wordtree-core/data/frequency.txt`, `word count` per line, 32,205 lines (the
+  lexicon words the list counts), most common first, ties alphabetical. 416,606 bytes.
+- **Source:** `content/2018/en/en_50k.txt` at commit `525f9b560de45753a5ea01069454e72e9aa541c6`,
+  SHA-256 `5351ff405b1126ef555791dd4d9798a48e3e9a501a9fc481a9da957752cfb458`. Counts come
+  from OpenSubtitles: the repository's README, at the pinned commit, says "The data used to
+  generate 2018 lists can be found at http://opus.nlpl.eu/OpenSubtitles2018.php". So the
+  weights reflect spoken film and TV English, which favours conversational words.
+- **Licence: MIT**, (c) 2016 Hermit Dave, the same source Wyrdle vetted
+  (`games/wyrdle/PROVENANCE.md`). MIT asks that its notice be included with copies, so the
+  notice, byte for byte from the pinned commit, sits beside the data as
+  `crates/wordtree-core/data/frequency.LICENSE`, and a test checks it is there.
+
 ## Not used, and why
 
 - **`makelist.c` itself.** We do not run or ship it. It embeds a per-letter tile-limit table

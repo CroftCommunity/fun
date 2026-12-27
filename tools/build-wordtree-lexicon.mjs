@@ -1,8 +1,13 @@
 // Build WordTree's committed, licence-clean lexicon (plan
 // plans/2026-12-27-plan-wordtree.md, Phase 0b).
 //
-// Produces one file consumed by `crates/wordtree-core`:
-//   crates/wordtree-core/data/lexicon.txt   every playable word, sorted, one per line
+// Produces three files consumed by `crates/wordtree-core`:
+//   crates/wordtree-core/data/lexicon.txt        every playable word, sorted, one per line
+//   crates/wordtree-core/data/frequency.txt      `word count` for the lexicon words that
+//                                                hermitdave/FrequencyWords counts, most
+//                                                common first, ties alphabetical
+//   crates/wordtree-core/data/frequency.LICENSE  that list's MIT notice, which must
+//                                                travel with it
 //
 // Source: ENABLE2K (public domain; see games/wordtree/PROVENANCE.md), the
 // `enable2k.zip` and `supp2k.zip` archives as SCOWL keeps them in
@@ -23,8 +28,8 @@
 //
 // Usage:
 //   node tools/build-wordtree-lexicon.mjs                     fetch, verify, write
-//   node tools/build-wordtree-lexicon.mjs --archives <dir>    read the two zips from <dir>
-//   node tools/build-wordtree-lexicon.mjs --out <file>        write somewhere else
+//   node tools/build-wordtree-lexicon.mjs --archives <dir>    read every source from <dir>
+//   node tools/build-wordtree-lexicon.mjs --out <dir>         write the three files to <dir>
 
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -35,9 +40,14 @@ import { inflateRawSync } from "node:zlib";
 /** The en-wl/wordlist commit that checked these archives in (2007-11-13). */
 const SCOWL_COMMIT = "cbd0e208d5ac3786e221166f95e805efaeb2316f";
 
+/** hermitdave/FrequencyWords at the commit read on 2026-12-27 (MIT). */
+const FREQ_COMMIT = "525f9b560de45753a5ea01069454e72e9aa541c6";
+
 const ARCHIVES = {
   "enable2k.zip": "44e2dd5c16c14336e8d4075a2f625af55a47cbb8b9f9ebcb7fcc3b5b1e1f0e5e",
   "supp2k.zip": "ebf76040a9c963904a717befdda218cdca5a2d1a19ad3b72c654d1d3c8f10588",
+  "en_50k.txt": "5351ff405b1126ef555791dd4d9798a48e3e9a501a9fc481a9da957752cfb458",
+  LICENSE: "e08d916cc953f85f7dfa0df530f6d7931f14ce804d053602662d8649b5fac829",
 };
 
 /** ENABLE CHECKSUM.DOC: "The md5 signature for the WORD.LST file in ENABLE2K is B175518814B6B8787CFE34C7BB8705B6". */
@@ -70,7 +80,11 @@ async function loadArchive(name, dir) {
 }
 
 async function fetchArchive(name) {
-  const url = `https://github.com/en-wl/wordlist/raw/${SCOWL_COMMIT}/other/${name}`;
+  const url = name.endsWith(".zip")
+    ? `https://github.com/en-wl/wordlist/raw/${SCOWL_COMMIT}/other/${name}`
+    : name === "LICENSE"
+      ? `https://raw.githubusercontent.com/hermitdave/FrequencyWords/${FREQ_COMMIT}/LICENSE`
+      : `https://raw.githubusercontent.com/hermitdave/FrequencyWords/${FREQ_COMMIT}/content/2018/en/${name}`;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return Buffer.from(await res.arrayBuffer());
@@ -139,7 +153,7 @@ function decodeDivot(buf) {
 
 async function main() {
   const dir = arg("--archives");
-  const out = arg("--out") ?? join(root, "crates/wordtree-core/data/lexicon.txt");
+  const outDir = arg("--out") ?? join(root, "crates/wordtree-core/data");
 
   const enable = await loadArchive("enable2k.zip", dir);
   const supp = await loadArchive("supp2k.zip", dir);
@@ -170,13 +184,27 @@ async function main() {
   }
 
   const text = kept.join("\n") + "\n";
-  await mkdir(dirname(out), { recursive: true });
-  await writeFile(out, text);
+  await mkdir(outDir, { recursive: true });
+  await writeFile(join(outDir, "lexicon.txt"), text);
   const digest = createHash("sha256").update(text).digest("hex");
   console.log(
     `lexicon: ${kept.length} words (${words.length} in ENABLE, ${expurgated} expurgated, ` +
-      `${tooLong} outside ${MIN_LEN}..${MAX_LEN}), ${text.length} bytes, sha256 ${digest}\n  -> ${out}`,
+      `${tooLong} outside ${MIN_LEN}..${MAX_LEN}), ${text.length} bytes, sha256 ${digest}`,
   );
+
+  // Frequency: the lexicon words the subtitle corpus counts. Most common first;
+  // the source's own order for equal counts is not a contract, so ties sort by word.
+  const inLexicon = new Set(kept);
+  const freq = [];
+  for (const line of lines(await loadArchive("en_50k.txt", dir))) {
+    const [word, count] = line.split(" ");
+    if (inLexicon.has(word)) freq.push([word, Number(count)]);
+  }
+  freq.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  const freqText = freq.map(([w, c]) => `${w} ${c}`).join("\n") + "\n";
+  await writeFile(join(outDir, "frequency.txt"), freqText);
+  await writeFile(join(outDir, "frequency.LICENSE"), await loadArchive("LICENSE", dir));
+  console.log(`frequency: ${freq.length} lexicon words counted, ${freqText.length} bytes\n  -> ${outDir}`);
 }
 
 main().catch((e) => {
