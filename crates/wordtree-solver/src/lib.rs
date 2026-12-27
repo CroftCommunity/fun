@@ -7,3 +7,6 @@
 pub mod movegen;
 
 pub use movegen::{generate, Candidate};
+pub mod engine;
+pub mod leave;
+pub mod tutor;

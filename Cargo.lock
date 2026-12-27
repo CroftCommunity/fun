@@ -850,6 +850,8 @@ dependencies = [
 name = "wordtree-solver"
 version = "0.0.0"
 dependencies = [
+ "rand",
+ "rand_chacha",
  "wordtree-core",
 ]
 

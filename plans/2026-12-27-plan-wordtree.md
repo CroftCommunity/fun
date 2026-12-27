@@ -511,3 +511,44 @@ before acting on it.
   buys nothing at these times. A scratch module with the core, the solver and the DAWG is 588 KB of
   wasm, 347 KB gzipped. Measured with a throwaway crate outside the repository, not committed.
 
+### Phase 5 execution, part 1 (equity, levels, tutor, rigs), 2026-12-27
+
+- **The leave is learned.** `leave::fit` gives each feature of a kept rack (each tile kind, a
+  duplicate letter, no vowel, all vowels) its lift: the seat's mean next-turn score with the
+  feature minus the overall mean, in integer tenths, over 400 games of greedy self-play (about
+  4,800 observations). It agrees with WordSmith's finding that the wildcard is the best tile to
+  hold: an Acorn +7.5 points, a duplicate -7.7, no vowel -4.9, all vowels -2.5, Q -6.6, J -5.8.
+  The fit runs in `tests/` because it needs whole games; `src/` holds only the pure `fit`, so the
+  source pin still means something. A regeneration test re-fits on every release gate (8 s).
+- **Equity** is ten times the score plus the leave. Once the bag is empty the unseen tiles are
+  exactly the other rack, so the leave becomes the endgame's arithmetic: going out is worth twice
+  the other rack, each tile kept costs twice its own value. Exchanges are listed once per distinct
+  set of returned tiles; a pass only when nothing else is possible.
+- **Levels:** Easy plays only the 3,000 most common words, Medium 10,000 (`data/common.txt`,
+  regenerated from `frequency.txt` and checked), with cribbage-style sloppiness (60% and 35% chance
+  of a random pick from the top 6 or 4). Hard has every word and 15% sloppiness over the top 3.
+  Expert has no noise and a test shows it never draws from the RNG.
+- **The tutor** states score facts plainly ("12 more points were available, with GROVE"), because
+  generation is exhaustive, and always hedges value ("The engine would have kept a stronger
+  rack"). A test fails if a value line says best, highest, threw, lost, mistake or wrong, or
+  forgets to say it is the engine's opinion.
+- **Measured** (each seed played twice with seats swapped; a draw counts half):
+
+  | Pairing | Games | First player's share |
+  |---|---|---|
+  | Expert vs Greedy (score only) | 800 | 62.0% |
+  | Peeker (knows its next draws) vs Expert | 800 | 58.6% |
+  | Expert vs Hard | 200 | 52.7% |
+  | Hard vs Medium | 200 | 98.0% |
+  | Medium vs Easy | 200 | 93.5% |
+  | Expert vs Easy | 200 | 100% |
+
+  At 200 games the first two read 56.2% and 55.5%, under two standard errors from a coin flip, so
+  they were re-measured at 800 before being claimed. The vocabulary limit is a steep handicap; how
+  Easy feels to a person is a device-pass question (Phase 10).
+- **The gate's tripwire.** Self-play is deterministic, so `the_ladder_holds_and_peeking_pays`
+  computes exact shares (300 games: 59.8% and 58.7%) and floors them at 55%, 19 s in release.
+  Seen to trip: with the leave valued at zero, Expert falls to 50.5% against Greedy and the test
+  fails. The peek margin is the cheating alarm: if the honest engine began seeing hidden tiles it
+  would shrink.
+
