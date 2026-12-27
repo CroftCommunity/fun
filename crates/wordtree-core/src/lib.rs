@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 
 pub mod dawg;
+pub mod tiles;
 
 /// Which word list a game was played under. Bumped whenever `data/lexicon.txt`
 /// changes, so a record made under an earlier list can be told apart from a

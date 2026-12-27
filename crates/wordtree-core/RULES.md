@@ -43,3 +43,30 @@ the DAWG with
 stops at `MAX_WORD_LEN`, so malformed or cyclic bytes give wrong answers, never a
 crash (a wasm panic aborts the module). The embedded bytes are proven well formed by
 the tests rather than re-checked on every load.
+
+## The tiles
+
+**80 tiles:** 78 letter tiles and 2 **Acorns** (wildcards: an Acorn stands for any
+letter and scores 0). Counts and values are derived from WordTree's own lexicon by
+`tiles::derive` (rule in `src/tiles.rs`); `tiles::TILES` is its committed output and
+`tests/tiles.rs` checks they are equal.
+
+1. **Weight.** Each lexicon word of 2 to 8 letters adds `ilog2(count + 1) + 1` per
+   occurrence of each of its letters, where `count` is its everyday frequency
+   (`data/frequency.txt`, 0 if uncounted).
+2. **Counts.** One tile per letter, then the other 52 shared in proportion to weight
+   by largest remainder, ties to the earlier letter.
+3. **Values.** `1 + round(log_√2(heaviest / weight))`, capped at 10.
+
+| Letter | a | b | c | d | e | f | g | h | i | j | k | l | m |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Tiles | 5 | 2 | 3 | 3 | 7 | 2 | 3 | 2 | 5 | 1 | 2 | 4 | 2 |
+| Value | 2 | 6 | 4 | 4 | 1 | 7 | 5 | 5 | 2 | 10 | 7 | 3 | 5 |
+
+| Letter | n | o | p | q | r | s | t | u | v | w | x | y | z |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Tiles | 4 | 4 | 3 | 1 | 5 | 5 | 4 | 3 | 2 | 2 | 1 | 2 | 1 |
+| Value | 3 | 3 | 5 | 10 | 2 | 2 | 3 | 5 | 8 | 7 | 10 | 6 | 10 |
+
+24 of the 78 letter tiles are vowels (a, e, i, o, u). The budget (80) is a draft
+(plan O3); Phase 5 tunes it by self-play and then freezes it.
