@@ -1,0 +1,13 @@
+[package]
+name = "wordtree-solver"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "WordTree's engine: every legal play from one seat's View (anchors and cross-checks over the DAWG, after Appel and Jacobson 1988), scored by the core's own rules. Takes a View, never the full game state, so it cannot see the other rack or the bag order."
+
+[dependencies]
+wordtree-core.workspace = true
+
+[lints]
+workspace = true

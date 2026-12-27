@@ -1,9 +1,10 @@
 # WordTree: a crossword tile game vs the engine
 
-**Status:** IN PROGRESS. Phases 0a to 3 done 2026-12-27: the study, the lexicon's source, the
-dictionary, the board, tiles and scoring, and the game itself (bag, turns, exchanges, the end, move
-codes, the hash, the per-seat view, the replayable record). Part A, the core, is complete. Passes 1
-to 3 in the Review Log. Owner took every default in O1 to O6 (2026-12-27: "go with the defaults").
+**Status:** IN PROGRESS. Phases 0a to 4 done 2026-12-27: the study, the lexicon's source, the
+dictionary, the board, tiles and scoring, the game, and the engine's move generator (every legal play
+from one seat's View, checked against brute force). Part A, the core, is complete; Part B has begun.
+Passes 1 to 3 in the Review Log. Owner took every default in O1 to O6 (2026-12-27: "go with the
+defaults").
 
 **Owner ask (2026-12-27):** "build a scrabble clone but once all branding and IP has to be
 distinct, let's call it WordTree", studying two references, then "build it to match the fun
@@ -301,7 +302,7 @@ refused moves as no-ops. Unit-level replay tests only; the golden corpus waits f
 
 ### Part B: the engine
 
-**Phase 4: `wordtree-solver`, move generation.** Anchors and cross-checks over the DAWG, taking only
+**Phase 4: `wordtree-solver`, move generation. DONE 2026-12-27.** Anchors and cross-checks over the DAWG, taking only
 a `View`. Correctness: on random positions, the generator's set equals a brute-force enumerator's.
 Measure plays/sec native and wasm; decide on GADDAG here.
 
@@ -483,4 +484,30 @@ before acting on it.
   game, as the rules say.
 - **Deferred, as planned:** the golden replay corpus and its xbuild enrolment wait for the
   Phase 5 board freeze. Until then replay is covered by unit tests only.
+
+### Phase 4 execution, 2026-12-27
+
+- **`wordtree-solver::generate(&View)`**: Appel and Jacobson's anchors, cross-checks and
+  left-part/extend-right over the core's DAWG, rows directly and columns on the transposed grid.
+  Each play found is scored by the core's `evaluate` and named by its canonical code, so the engine
+  cannot disagree with the referee about a score, and a single tile found in both passes appears
+  once.
+- **Checked against brute force.** A reference enumerator sharing no code with the generator (every
+  ordering of every rack subset, each Acorn as each letter, written as a code at every square and
+  kept when the core's `decode` and `evaluate` accept it) agrees exactly on 48 positions from greedy
+  self-play: 3,599 plays compared on five-tile racks, plus three games' positions with an Acorn. A
+  non-vacuity floor (30 positions, 24 with tiles down, 3,000 plays) keeps the comparison honest.
+  My first floor, 5,000 plays, was a guess and failed against the measured 3,599.
+- **Tests seen to bite.** Four hand-applied mutations (no left parts from the rack, no down pass,
+  no Acorn while extending right, no word recorded at the board's edge) each turned the brute-force
+  comparisons red. Dropping the cross-checks would not: `evaluate` filters the illegal plays it lets
+  through, so that bug costs time, not correctness. Recorded so the mutation audit does not chase it.
+- **Honesty, source-pinned.** `tests/honesty.rs` reads the solver's `src/` and fails if it names
+  `GameState`, `bag_tiles`, `from_fixture` or `outcome::replay`.
+- **Measured, and the GADDAG decision.** Greedy self-play, 20 games, 503 turns: 0.83 ms a turn
+  native, 1.11 ms in wasm under Node 22 (same 503 turns in both, an early native == wasm signal).
+  Over 200 games (5,086 turns) the worst single turn was 40.5 ms native, on a rack holding both
+  Acorns, which happened on 9 turns. **Decision: keep the DAWG.** A GADDAG's roughly fivefold memory
+  buys nothing at these times. A scratch module with the core, the solver and the DAWG is 588 KB of
+  wasm, 347 KB gzipped. Measured with a throwaway crate outside the repository, not committed.
 

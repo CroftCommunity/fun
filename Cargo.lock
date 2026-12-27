@@ -847,6 +847,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "wordtree-solver"
+version = "0.0.0"
+dependencies = [
+ "wordtree-core",
+]
+
+[[package]]
 name = "wyrdle-core"
 version = "0.0.0"
 dependencies = [
