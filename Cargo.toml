@@ -26,6 +26,7 @@ members = [
     "crates/color-sort-solver",
     "crates/color-sort-wasm",
     "crates/wyrdle-core",
+    "crates/wordtree-core",
     "crates/twenty48-core",
     "crates/twenty48-wasm",
     "crates/wyrdle-wasm",
