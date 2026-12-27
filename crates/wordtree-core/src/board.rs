@@ -11,7 +11,12 @@ use crate::RACK_SIZE;
 pub const SIZE: usize = 13;
 const SIZE_U8: u8 = SIZE as u8;
 
-static SHIPPED: &str = include_str!("../data/board.txt");
+const SHIPPED: &str = include_str!("../data/board.txt");
+
+const SHIPPED_LAYOUT: Layout = match Layout::parse(SHIPPED) {
+    Ok(layout) => layout,
+    Err(_) => panic!("data/board.txt is not a valid layout"),
+};
 
 /// What a square does to the tile placed on it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -64,16 +69,28 @@ impl Square {
         }
     }
 
-    fn from_char(c: char) -> Option<Self> {
-        Some(match c {
-            '.' => Square::Plain,
-            'S' => Square::Seed,
-            'l' => Square::Leaf,
-            'b' => Square::Blossom,
-            'B' => Square::Branch,
-            'C' => Square::Crown,
+    const fn from_byte(b: u8) -> Option<Self> {
+        Some(match b {
+            b'.' => Square::Plain,
+            b'S' => Square::Seed,
+            b'l' => Square::Leaf,
+            b'b' => Square::Blossom,
+            b'B' => Square::Branch,
+            b'C' => Square::Crown,
             _ => return None,
         })
+    }
+
+    /// A stable byte for the square, for the state hash.
+    pub(crate) fn code(self) -> u8 {
+        match self {
+            Square::Plain => 0,
+            Square::Seed => 1,
+            Square::Leaf => 2,
+            Square::Blossom => 3,
+            Square::Branch => 4,
+            Square::Crown => 5,
+        }
     }
 
     fn to_char(self) -> char {
@@ -124,45 +141,70 @@ pub struct Layout {
 }
 
 impl Layout {
-    /// The layout `WordTree` ships (`data/board.txt`).
-    ///
-    /// # Errors
-    ///
-    /// Only if the committed file is malformed, which the crate's tests rule out.
-    pub fn shipped() -> Result<Self, LayoutError> {
-        Self::parse(SHIPPED)
+    /// The layout `WordTree` ships (`data/board.txt`), parsed at compile time:
+    /// a malformed file fails the build, so this cannot fail at run time.
+    #[must_use]
+    pub const fn shipped() -> Self {
+        SHIPPED_LAYOUT
     }
 
     /// Read a layout from text, one row per line.
     ///
     /// # Errors
     ///
-    /// A [`LayoutError`] naming the first problem: the row count, a row's
-    /// length, an unknown character, or not exactly one Seed.
-    pub fn parse(text: &str) -> Result<Self, LayoutError> {
-        let rows: Vec<&str> = text.lines().collect();
-        if rows.len() != SIZE {
-            return Err(LayoutError::RowCount);
-        }
+    /// A [`LayoutError`] naming the first problem met reading row by row: a row
+    /// of the wrong length, an unknown character, a second Seed; then the row
+    /// count, then a missing Seed.
+    pub const fn parse(text: &str) -> Result<Self, LayoutError> {
+        let bytes = text.as_bytes();
         let mut squares = [[Square::Plain; SIZE]; SIZE];
-        let mut seed = None;
-        for (r, line) in rows.iter().enumerate() {
-            if line.chars().count() != SIZE {
+        let mut seed: Option<(u8, u8)> = None;
+        let (mut r, mut c, mut i) = (0usize, 0usize, 0usize);
+        while i < bytes.len() {
+            let b = bytes[i];
+            i += 1;
+            if b == b'\r' {
+                continue;
+            }
+            if b == b'\n' {
+                if c != SIZE {
+                    return Err(LayoutError::RowLength { row: r });
+                }
+                r += 1;
+                c = 0;
+                continue;
+            }
+            if r >= SIZE {
+                return Err(LayoutError::RowCount);
+            }
+            if c >= SIZE {
                 return Err(LayoutError::RowLength { row: r });
             }
-            for (c, ch) in line.chars().enumerate() {
-                let sq = Square::from_char(ch).ok_or(LayoutError::BadSquare { row: r, col: c })?;
-                if sq == Square::Seed {
-                    if seed.is_some() {
-                        return Err(LayoutError::TwoSeeds);
-                    }
-                    seed = Some((r as u8, c as u8));
+            let Some(sq) = Square::from_byte(b) else {
+                return Err(LayoutError::BadSquare { row: r, col: c });
+            };
+            if matches!(sq, Square::Seed) {
+                if seed.is_some() {
+                    return Err(LayoutError::TwoSeeds);
                 }
-                squares[r][c] = sq;
+                seed = Some((r as u8, c as u8));
             }
+            squares[r][c] = sq;
+            c += 1;
         }
-        let seed = seed.ok_or(LayoutError::NoSeed)?;
-        Ok(Layout { squares, seed })
+        if c != 0 {
+            if c != SIZE {
+                return Err(LayoutError::RowLength { row: r });
+            }
+            r += 1;
+        }
+        if r != SIZE {
+            return Err(LayoutError::RowCount);
+        }
+        match seed {
+            Some(seed) => Ok(Layout { squares, seed }),
+            None => Err(LayoutError::NoSeed),
+        }
     }
 
     /// The square at `(row, col)`; off the board reads as plain.
@@ -308,6 +350,35 @@ impl Board {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.cells.iter().flatten().all(Option::is_none)
+    }
+
+    /// The tiles as rows, the form [`Board::from_rows`] reads: `.` empty,
+    /// `a-z` a lettered tile, `A-Z` an Acorn.
+    #[must_use]
+    pub fn to_rows(&self) -> Vec<String> {
+        self.cells
+            .iter()
+            .map(|row| {
+                row.iter()
+                    .map(|cell| match cell {
+                        None => '.',
+                        Some(t) if t.is_acorn() => char::from(b'A' + t.letter()),
+                        Some(t) => char::from(b'a' + t.letter()),
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// Put `tile` on `(row, col)`. Callers check legality first.
+    pub(crate) fn set(&mut self, row: u8, col: u8, tile: Tile) {
+        if let Some(cell) = self
+            .cells
+            .get_mut(usize::from(row))
+            .and_then(|r| r.get_mut(usize::from(col)))
+        {
+            *cell = Some(tile);
+        }
     }
 
     /// The squares the next tile of a play may go on, given the squares already

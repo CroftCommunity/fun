@@ -119,3 +119,78 @@ when all seven rack tiles are played.
 tiles, off the board, occupied, the same square twice, not one line, a gap, missing
 the Seed or not connected, no word, then the first word in reading order that is
 not in the dictionary.
+
+## A game
+
+Two seats, A and B. **In a record, A is always the human**; the seed decides who
+opens. `GameState::new(seed)` lays out all 80 tiles (`a` to `z` by count, then the
+Acorns), shuffles them with `ChaCha20` seeded by `seed` (Fisher-Yates, top index
+down, indices sampled as `u32`), takes the opener from the same stream
+(`index(2) == 0` means A), and deals seven to the opener then seven to the other
+seat, each drawn off the **end** of the bag.
+
+A turn is one move:
+
+- **Play.** Every placed tile must come from the mover's rack (a placement marked as
+  an Acorn uses an Acorn; a lettered tile never stands in for one). Then the play
+  rules above decide legality and score. The rack refills to seven from the bag.
+- **Exchange** (1 to 7 rack tiles). Only while the bag holds at least seven. The
+  mover **draws replacements first**, then the returned tiles go into the bag, then
+  the bag is reshuffled by an RNG seeded with `seed ^ ((applied + 1) *
+  0x9E3779B97F4A7C15)`, where `applied` counts the moves accepted before this one.
+  Keyed on accepted moves, not list position, so replay that skips a refused move
+  still reshuffles identically.
+- **Pass.** Always allowed.
+
+A move that scores 0 (a pass, an exchange, or a 0-point play) is **scoreless**.
+
+**The end.** A player who empties their rack with the bag empty has **gone out**.
+After **six scoreless turns in a row** the game has **stalled**. Either way, each
+player's score drops by the value of the tiles left in their rack (Acorns 0), and a
+player who went out gains the other's. Higher final score wins; level is a draw. A
+refused move changes nothing, and nothing is accepted after the end.
+
+## Move codes
+
+One spelling per move (`notation::encode` / `decode`); `decode` refuses every other.
+
+| Move | Code | Example |
+|---|---|---|
+| Play | `r,c,d:letters` | `6,4,a:trEe` |
+| Exchange | `x:tiles` | `x:aeq?` |
+| Pass | `-` | `-` |
+
+`r,c` is the first new tile, 0-based, no leading zeros; `d` is `a` (across) or `d`
+(down). `letters` are the new tiles only, in line order: lowercase a lettered tile,
+uppercase an Acorn standing as that letter. Squares already holding a tile are
+stepped over, not written (`5,5,d:ae` plays `a` and `e` around an existing `r`). A
+single tile takes the direction of the longer word it forms, across on a tie. An
+exchange lists letters ascending, then one `?` per Acorn.
+
+## The state hash
+
+`hash::state_hash`: lowercase-hex SHA-256 over `b"wordtree\0"`, `HASH_FORMAT` (1)
+and `LEXICON_VERSION` as `u32` LE, the seed as `u64` LE, then for each of the 169
+squares row by row its square code and its tile byte (0 empty, else `1 + letter`,
+plus 32 for an Acorn), then opener and seat to move (0 A, 1 B), moves applied
+(`u32` LE), scoreless turns (`u8`), both scores (`i32` LE), the end (0 none, 1 A
+went out, 2 B went out, 3 stalled), then A's rack, B's rack and the bag, each as a
+`u32` LE length and one byte per tile (the letter, or 26 for an Acorn). The hash
+covers what no player can see (bag order, the other rack), so a record binds the
+whole game.
+
+## What a seat sees
+
+`View::for_seat` is all a player, or the engine, is given: its own rack, the other
+rack's **size**, the bag's size, both scores, the board, and the **unseen** tiles
+(the bag and the other rack together) as 27 counts, never their order or split. The
+other rack is shown only once the game is over. A test builds two positions that
+differ only in bag order and in the other rack, and checks the views are equal.
+
+## The record
+
+`outcome::WordTree` implements `pond_outcome::Game`: kind `"wordtree"`, version =
+`LEXICON_VERSION` (a record replays under the word list it was played with), moves
+are codes. Replay starts from `GameState::new(seed)` and skips any code the position
+refuses. `won` means A finished strictly ahead; `score` is empty, since final scores
+can be negative and games can be drawn.

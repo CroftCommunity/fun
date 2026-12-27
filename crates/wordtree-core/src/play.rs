@@ -236,6 +236,14 @@ pub fn evaluate(board: &Board, play: &[Placement], dict: &Dawg) -> Result<PlaySc
     })
 }
 
+/// Whether a single tile at `p` reads across: its across word is at least as
+/// long as its down word. The move code writes a single tile this way.
+pub(crate) fn single_tile_reads_across(board: &Board, p: Placement) -> bool {
+    let play = [p];
+    let view = Overlay { board, play: &play };
+    view.span(p.row, p.col, true).len >= view.span(p.row, p.col, false).len
+}
+
 fn touches_existing(board: &Board, row: u8, col: u8) -> bool {
     let up = row.checked_sub(1).map(|r| (r, col));
     let left = col.checked_sub(1).map(|c| (row, c));

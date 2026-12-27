@@ -31,7 +31,7 @@ fn squares_multiply_as_named() {
 
 #[test]
 fn the_shipped_layout_is_a_tree() {
-    let layout = Layout::shipped().expect("data/board.txt parses");
+    let layout = Layout::shipped();
     assert_eq!(layout.seed(), (6, 6), "the Seed is the centre");
     for r in 0..SIZE {
         for c in 0..SIZE {
@@ -51,7 +51,7 @@ fn the_shipped_layout_is_a_tree() {
 #[test]
 fn the_shipped_layout_counts_are_pinned() {
     // A draft: Phase 5 tunes the layout by self-play and freezes it.
-    let layout = Layout::shipped().expect("parses");
+    let layout = Layout::shipped();
     let count = |s: Square| {
         (0..SIZE)
             .flat_map(|r| (0..SIZE).map(move |c| (r, c)))

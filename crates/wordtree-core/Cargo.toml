@@ -8,10 +8,14 @@ description = "Deterministic, headless rules engine for WordTree, a crossword ti
 
 [dependencies]
 thiserror.workspace = true
-
-[dev-dependencies]
+serde.workspace = true
 sha2.workspace = true
 hex.workspace = true
+rand.workspace = true
+rand_chacha.workspace = true
+pond-outcome.workspace = true
+
+[dev-dependencies]
 
 [lints]
 workspace = true

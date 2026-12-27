@@ -1,9 +1,9 @@
 # WordTree: a crossword tile game vs the engine
 
-**Status:** IN PROGRESS. Phases 0a, 0b, 1 and 2 done 2026-12-27: the study, the lexicon's source,
-the dictionary (committed list, versioned digest, minimal DAWG), and the board, tiles and scoring.
-Passes 1 to 3 in the Review Log. Owner took every default in O1 to O6 (2026-12-27: "go with the
-defaults").
+**Status:** IN PROGRESS. Phases 0a to 3 done 2026-12-27: the study, the lexicon's source, the
+dictionary, the board, tiles and scoring, and the game itself (bag, turns, exchanges, the end, move
+codes, the hash, the per-seat view, the replayable record). Part A, the core, is complete. Passes 1
+to 3 in the Review Log. Owner took every default in O1 to O6 (2026-12-27: "go with the defaults").
 
 **Owner ask (2026-12-27):** "build a scrabble clone but once all branding and IP has to be
 distinct, let's call it WordTree", studying two references, then "build it to match the fun
@@ -294,7 +294,7 @@ on a letter multiplier, a single tile forming two words. Plus the **staging API*
 glow legal squares: given the tiles already staged this turn, which squares can take the next one.
 The core decides; the UI never infers the line or contiguity.
 
-**Phase 3: `wordtree-core`, game, View, record.** Bag, draws, exchange order and reshuffle, end
+**Phase 3: `wordtree-core`, game, View, record. DONE 2026-12-27.** Bag, draws, exchange order and reshuffle, end
 rules, final adjustments, `state_hash` (integers little-endian, no floats), `View::for_seat`, the
 canonical move-code parser (refuses every non-canonical spelling), `pond_outcome::Game` with
 refused moves as no-ops. Unit-level replay tests only; the golden corpus waits for the frozen board.
@@ -460,4 +460,27 @@ before acting on it.
   `derive`); scoped to the literal, all 26 entries match. Every check before a commit is gated
   with `&&` from here on.
 - `Board::set` was written and removed: nothing calls it until Phase 3 applies plays.
+
+### Phase 3 execution, 2026-12-27
+
+- **The shipped layout is parsed at compile time.** `Layout::parse` is a `const fn`, and the
+  embedded `board.txt` goes through it in a `const`, so a malformed layout fails the build and
+  `GameState::new` cannot fail. One parser serves both the shipped layout and test layouts.
+- **The RNG cannot panic.** Copied from cribbage's (the isolation rule), minus its `assert!` and
+  `expect`: an empty range yields 0, and the bag never exceeds 80 tiles.
+- **Canonical codes by construction.** `decode` parses strictly, then re-encodes and refuses any
+  code that does not come back identical. That one check covers leading zeros, unsorted
+  exchanges and a single tile written in the wrong direction.
+- **A gap the tests did not cover, found before committing.** Nothing checked that the hash
+  covers what players cannot see. Added a test that bag order, the other rack, and where a tile
+  sits each change the hash.
+- **Tests seen to bite.** Six hand-applied mutations each turned the suite red: returning
+  exchanged tiles before drawing, a reshuffle that ignores the move count, going out without
+  collecting the other rack, a view that shows the other rack mid-game, a non-canonical code
+  accepted, and the bag left out of the hash.
+- **A test of mine was wrong, not the code.** The tile-conservation test first ran eight rounds
+  of exchanges, and the eighth was refused because six scoreless turns had already ended the
+  game, as the rules say.
+- **Deferred, as planned:** the golden replay corpus and its xbuild enrolment wait for the
+  Phase 5 board freeze. Until then replay is covered by unit tests only.
 
