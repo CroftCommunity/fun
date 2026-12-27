@@ -19,8 +19,23 @@ fn the_best_option_has_no_regret() {
 
 #[test]
 fn score_facts_name_the_gap_and_the_word() {
-    let s = GameState::new(11);
-    let r = assess(&View::for_seat(&s, s.to_move()));
+    // The first seed whose opener has plays at two different scores; a fixed
+    // seed broke once already, when the tile counts changed under it.
+    let r = (0..100)
+        .map(|seed| {
+            let s = GameState::new(seed);
+            assess(&View::for_seat(&s, s.to_move()))
+        })
+        .find(|r| {
+            let scores: std::collections::BTreeSet<u32> = r
+                .options
+                .iter()
+                .filter(|o| !o.words.is_empty())
+                .map(|o| o.score)
+                .collect();
+            scores.len() >= 2
+        })
+        .expect("a seed with two play scores");
     let top = r.best_score_play.clone().expect("a play exists");
     assert_eq!(
         score_line(&r, &top.code).as_deref(),

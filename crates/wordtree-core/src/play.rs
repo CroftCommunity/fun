@@ -22,8 +22,8 @@ use crate::dawg::Dawg;
 use crate::tiles::TILES;
 use crate::RACK_SIZE;
 
-/// The bonus for playing all seven rack tiles in one turn. A draft value:
-/// Phase 5 of the plan sets it by self-play.
+/// The bonus for playing all seven rack tiles in one turn. Frozen in Phase 5
+/// (see `RULES.md`, "Frozen").
 pub const FULL_BLOOM: u32 = 35;
 
 const SIZE_U8: u8 = SIZE as u8;

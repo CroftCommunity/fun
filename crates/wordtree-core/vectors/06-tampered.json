@@ -1,0 +1,32 @@
+{
+  "final_state_hash": "448f200b574888bf7d48d167920e0c740c8bdf9c8eeee5f9d429d0112b55e71d",
+  "moves": [
+    "06,6,a:at",
+    "6,6,d:abysm",
+    "x:",
+    "2,7,d:nuncle",
+    "4,3,a:sklet",
+    "6,8,d:",
+    "2,8,a:onfat",
+    "0,10,d:dat",
+    "0,5,d:junge",
+    "3,0,a:coxa",
+    "2,0,d:oelot",
+    "10,1,a:ciliu",
+    "8,4,a:drs",
+    "6,5,a:sp",
+    "0,2,d:Pre",
+    "1,8,a:hep",
+    "5,9,d:hanger",
+    "9,10,d:rev",
+    "5,11,d:zoris",
+    "1,1,d:Abma",
+    "12,7,a:dews",
+    "11,7,d:i",
+    "0,8,d:r",
+    "-"
+  ],
+  "name": "tampered",
+  "note": "Game 03 with three malformed codes spliced in and a move after the end; every one is skipped.",
+  "seed": 0
+}

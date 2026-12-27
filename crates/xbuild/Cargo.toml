@@ -18,4 +18,5 @@ looseends-core = { path = "../looseends-core" }
 mahjong-core = { workspace = true }
 orchard-core = { path = "../orchard-core" }
 solitaire-core = { workspace = true }
+wordtree-core = { workspace = true }
 pond-outcome = { workspace = true }

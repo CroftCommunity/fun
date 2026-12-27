@@ -54,30 +54,34 @@ letter and scores 0). Counts and values are derived from WordTree's own lexicon 
 1. **Weight.** Each lexicon word of 2 to 8 letters adds `ilog2(count + 1) + 1` per
    occurrence of each of its letters, where `count` is its everyday frequency
    (`data/frequency.txt`, 0 if uncounted).
-2. **Counts.** One tile per letter, then the other 52 shared in proportion to weight
-   by largest remainder, ties to the earlier letter.
+2. **Counts.** The 78 letter tiles are shared in proportion to weight by largest
+   remainder, ties to the earlier letter, with a floor of one: a letter whose share
+   is under one tile gets exactly one and leaves the pool, and the rest is shared
+   again until no pooled letter falls under one.
 3. **Values.** `1 + round(log_√2(heaviest / weight))`, capped at 10.
 
 | Letter | a | b | c | d | e | f | g | h | i | j | k | l | m |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Tiles | 5 | 2 | 3 | 3 | 7 | 2 | 3 | 2 | 5 | 1 | 2 | 4 | 2 |
+| Tiles | 6 | 2 | 3 | 3 | 9 | 1 | 2 | 2 | 5 | 1 | 1 | 4 | 2 |
 | Value | 2 | 6 | 4 | 4 | 1 | 7 | 5 | 5 | 2 | 10 | 7 | 3 | 5 |
 
 | Letter | n | o | p | q | r | s | t | u | v | w | x | y | z |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Tiles | 4 | 4 | 3 | 1 | 5 | 5 | 4 | 3 | 2 | 2 | 1 | 2 | 1 |
+| Tiles | 5 | 5 | 2 | 1 | 6 | 6 | 4 | 3 | 1 | 1 | 1 | 1 | 1 |
 | Value | 3 | 3 | 5 | 10 | 2 | 2 | 3 | 5 | 8 | 7 | 10 | 6 | 10 |
 
-24 of the 78 letter tiles are vowels (a, e, i, o, u). The budget (80) is a draft
-(plan O3); Phase 5 tunes it by self-play and then freezes it.
+28 of the 78 letter tiles are vowels (a, e, i, o, u), matching the vowels' 36%
+share of the weighted letters. Until Phase 5 every letter got one tile before the
+rest was shared, which handed 21 consonants a free tile, left vowels at 24, and
+doubled the share of jammed endgames; see the plan's Phase 5 record.
 
 ## The board
 
 13 by 13 squares (`board::SIZE`), laid out in `data/board.txt` as a tree: crowns in
 the canopy, Branches running up the limbs and out along the roots, the Seed in the
-centre of the trunk. Mirror-symmetric left to right only. **A draft:** Phase 5 tunes it
-by self-play and then freezes it, so the rules below are tested on purpose-built
-boards, never the shipped one.
+centre of the trunk. Mirror-symmetric left to right only. The rules below are
+tested on purpose-built boards, never the shipped one, so the layout can change
+without re-locking them.
 
 | Char | Square | Effect on a tile placed this turn |
 |---|---|---|
@@ -88,7 +92,7 @@ boards, never the shipped one.
 | `B` | Branch | word x2 |
 | `C` | Crown | word x3 |
 
-Draft counts: 4 Crowns, 12 Branches, 9 Blossoms, 16 Leaves, 1 Seed.
+Counts: 4 Crowns, 8 Branches, 9 Blossoms, 16 Leaves, 1 Seed.
 
 **Where the next tile may go** (`Board::next_squares`, the UI's glow): an empty,
 unstaged square on a row or column that holds every tile staged so far this turn;
@@ -112,7 +116,7 @@ dictionary; at least one must exist.
 **Scoring.** Per word: each tile's value (an Acorn's is 0), times the Leaf or
 Blossom under it if the tile is new; the sum, times every Branch and Crown under the
 word's new tiles. Premiums under earlier tiles count for nothing. The play scores
-the sum of its words, plus **Full Bloom** (35, a draft Phase 5 sets by self-play)
+the sum of its words, plus **Full Bloom** (35)
 when all seven rack tiles are played.
 
 **One error, always the same one.** Checks run in a fixed order: empty, too many
@@ -194,3 +198,18 @@ differ only in bag order and in the other rack, and checks the views are equal.
 are codes. Replay starts from `GameState::new(seed)` and skips any code the position
 refuses. `won` means A finished strictly ahead; `score` is empty, since final scores
 can be negative and games can be drawn.
+
+## Frozen
+
+**Frozen 2026-12-27 (plan Phase 5):** the board (`data/board.txt`), the tile table
+(78 letter tiles by the rule above, 2 Acorns) and Full Bloom (35). Chosen by Expert
+self-play against four criteria set for this game: under 5% of games end in a
+stall, 20% to 50% of plays touch a word multiplier, Full Bloom happens at least
+once in five games, and no premium square goes unused in more than 95% of games.
+Measured over 1,000 games: 4.5% stalls, 48.5%, 1.47 Full Blooms a game, and the
+least-used premium square in 35% of games.
+
+The state hash covers the layout, and the golden replay corpus (`vectors/`) pins
+whole games, so changing any of these re-locks the corpus, which is the point: a
+record made on one board does not verify on another.
+

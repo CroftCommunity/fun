@@ -67,7 +67,7 @@ fn the_shipped_layout_counts_are_pinned() {
             Square::Seed
         ]
         .map(count),
-        [4, 12, 9, 16, 1]
+        [4, 8, 9, 16, 1]
     );
 }
 

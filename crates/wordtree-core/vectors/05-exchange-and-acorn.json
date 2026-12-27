@@ -1,0 +1,27 @@
+{
+  "final_state_hash": "0f562d6550aeb91a1a787b2d3b4d348b15fb0fe17421f76b110bc9561031a8c4",
+  "moves": [
+    "x:fgmqrtx",
+    "1,6,d:caribes",
+    "3,2,a:dIspove",
+    "0,10,d:wrang",
+    "2,8,d:Oerheap",
+    "0,2,d:reds",
+    "8,7,d:murid",
+    "4,1,d:annex",
+    "1,0,d:zoea",
+    "5,3,a:gooe",
+    "7,2,d:tuft",
+    "5,9,d:silt",
+    "8,10,d:slick",
+    "2,9,a:rch",
+    "11,0,a:joy",
+    "4,4,d:lbs",
+    "12,3,a:equi",
+    "10,9,a:lnn",
+    "10,6,d:am"
+  ],
+  "name": "an exchange and an Acorn",
+  "note": "A full game with at least one exchange (the reshuffle RNG) and one Acorn play.",
+  "seed": 11
+}

@@ -842,6 +842,7 @@ dependencies = [
  "rand",
  "rand_chacha",
  "serde",
+ "serde_json",
  "sha2",
  "thiserror",
 ]
@@ -852,6 +853,7 @@ version = "0.0.0"
 dependencies = [
  "rand",
  "rand_chacha",
+ "serde_json",
  "wordtree-core",
 ]
 
@@ -891,6 +893,7 @@ dependencies = [
  "orchard-core",
  "pond-outcome",
  "solitaire-core",
+ "wordtree-core",
 ]
 
 [[package]]

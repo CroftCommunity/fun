@@ -73,7 +73,7 @@ fn a_more_common_letter_is_never_worth_more() {
 fn the_shipped_extremes() {
     // The most common letter is worth 1 and has the most tiles; the rarest are
     // worth the cap. Pinned so a change to the rule is visible in review.
-    assert_eq!(TILES[letter('e')], TileSpec { count: 7, value: 1 });
+    assert_eq!(TILES[letter('e')], TileSpec { count: 9, value: 1 });
     for c in ['j', 'q', 'x', 'z'] {
         assert_eq!(
             TILES[letter(c)],
@@ -132,4 +132,27 @@ fn derive_refuses_what_it_cannot_honour() {
         tiles::derive("ab\n", "ab many\n", 26),
         Err(DeriveError::BadFrequencyLine { line: 1 })
     );
+}
+
+#[test]
+fn vowels_get_their_share_of_the_bag() {
+    // Vowels are about 36% of the weighted letters, so about 36% of the tiles:
+    // the floor of one tile per letter must not dilute them (it did, at 24).
+    let vowels: u32 = ['a', 'e', 'i', 'o', 'u']
+        .iter()
+        .map(|&c| u32::from(TILES[letter(c)].count))
+        .sum();
+    assert_eq!(vowels, 28);
+}
+
+#[test]
+fn a_letter_below_one_tiles_share_gets_exactly_one() {
+    // a and e share 30 tiles' worth; b's share is a fraction of one tile.
+    let lexicon = "ae\n".repeat(40) + "ab\n";
+    let t = tiles::derive(&lexicon, "", 30).expect("derivable");
+    assert_eq!(t[letter('b')].count, 1);
+    assert!(t.iter().all(|s| s.count >= 1));
+    assert_eq!(t.iter().map(|s| u32::from(s.count)).sum::<u32>(), 30);
+    // The 24 letters at the floor leave 6 for a and e, split by weight (41 vs 40).
+    assert_eq!((t[letter('a')].count, t[letter('e')].count), (3, 3));
 }

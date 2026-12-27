@@ -5,15 +5,15 @@
 // solitaire-core/vectors/. Byte-identical hashes across targets = the Rust->wasm
 // determinism property. Exits non-zero on any mismatch.
 //
-// Usage: node check.mjs <xbuild.wasm> <solitaire-vectors> <dots-vectors> <furrow-vectors> <orchard-vectors> <cribbage-vectors> <mahjong-vectors> <chess-vectors> <looseends-vectors>
+// Usage: node check.mjs <xbuild.wasm> <solitaire-vectors> <dots-vectors> <furrow-vectors> <orchard-vectors> <cribbage-vectors> <mahjong-vectors> <chess-vectors> <looseends-vectors> <wordtree-vectors>
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const [wasmPath, vectorsDir, dotsVectorsDir, furrowVectorsDir, orchardVectorsDir, cribbageVectorsDir, mahjongVectorsDir, chessVectorsDir, looseendsVectorsDir] =
+const [wasmPath, vectorsDir, dotsVectorsDir, furrowVectorsDir, orchardVectorsDir, cribbageVectorsDir, mahjongVectorsDir, chessVectorsDir, looseendsVectorsDir, wordtreeVectorsDir] =
   process.argv.slice(2);
-if (!wasmPath || !vectorsDir || !dotsVectorsDir || !furrowVectorsDir || !orchardVectorsDir || !cribbageVectorsDir || !mahjongVectorsDir || !chessVectorsDir || !looseendsVectorsDir) {
+if (!wasmPath || !vectorsDir || !dotsVectorsDir || !furrowVectorsDir || !orchardVectorsDir || !cribbageVectorsDir || !mahjongVectorsDir || !chessVectorsDir || !looseendsVectorsDir || !wordtreeVectorsDir) {
   console.error(
-    "usage: node check.mjs <xbuild.wasm> <solitaire-vectors-dir> <dots-vectors-dir> <furrow-vectors-dir> <orchard-vectors-dir> <cribbage-vectors-dir> <mahjong-vectors-dir> <chess-vectors-dir> <looseends-vectors-dir>",
+    "usage: node check.mjs <xbuild.wasm> <solitaire-vectors-dir> <dots-vectors-dir> <furrow-vectors-dir> <orchard-vectors-dir> <cribbage-vectors-dir> <mahjong-vectors-dir> <chess-vectors-dir> <looseends-vectors-dir> <wordtree-vectors-dir>",
   );
   process.exit(2);
 }
@@ -42,6 +42,9 @@ const {
   chess_in_ptr,
   chess_in_cap,
   looseends_replay_hash,
+  wordtree_replay_hash,
+  wordtree_in_ptr,
+  wordtree_in_cap,
 } = instance.exports;
 const len = hash_len();
 
@@ -186,6 +189,36 @@ for (const file of [
           throw new Error("release list exceeds the wasm input buffer");
         new Uint8Array(memory.buffer, move_in_ptr(), v.moves.length).set(v.moves);
         return readHash(looseends_replay_hash(v.level, v.moves.length));
+      },
+      goldenValue: v.final_state_hash,
+    });
+  }
+}
+
+// WordTree: the first core whose move code is text, so moves cross as UTF-8,
+// one code per line, in their own byte buffer; the seed crosses as two u32
+// halves. The bag shuffle, every exchange reshuffle, the DAWG lookups and the
+// scoring all run inside wasm. Discovers the directory and FAILS on an empty
+// one: nothing graded is a red run.
+{
+  const files = (await readdir(wordtreeVectorsDir)).filter((f) => f.endsWith(".json")).sort();
+  if (files.length === 0) {
+    console.error(`wordtree: no vector files in ${wordtreeVectorsDir} — nothing graded is a FAIL`);
+    process.exit(1);
+  }
+  for (const file of files) {
+    const v = await vectorFrom(wordtreeVectorsDir, file);
+    const seed = BigInt(v.seed);
+    const lo = Number(seed & 0xffffffffn);
+    const hi = Number(seed >> 32n);
+    const bytes = new TextEncoder().encode(v.moves.join("\n"));
+    cases.push({
+      name: `wordtree ${v.name}`,
+      wasm: () => {
+        if (bytes.length > wordtree_in_cap())
+          throw new Error("move text exceeds the wordtree input buffer");
+        new Uint8Array(memory.buffer, wordtree_in_ptr(), bytes.length).set(bytes);
+        return readHash(wordtree_replay_hash(lo, hi, bytes.length));
       },
       goldenValue: v.final_state_hash,
     });
