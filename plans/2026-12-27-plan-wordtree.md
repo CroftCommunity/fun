@@ -1,8 +1,8 @@
 # WordTree: a crossword tile game vs the engine
 
-**Status:** IN PROGRESS. Phase 0a (study) and Phase 0b (lexicon sourced, builder written)
-done 2026-12-27. Passes 1 and 2 in the Review Log; Pass 3 runs before Phase 1 starts. Owner took
-every default in O1 to O6 (2026-12-27: "go with the defaults").
+**Status:** IN PROGRESS. Phases 0a, 0b and 1 done 2026-12-27: the study, the lexicon's source,
+and `wordtree-core`'s dictionary (committed list, versioned digest, minimal DAWG). Passes 1 to 3
+in the Review Log. Owner took every default in O1 to O6 (2026-12-27: "go with the defaults").
 
 **Owner ask (2026-12-27):** "build a scrabble clone but once all branding and IP has to be
 distinct, let's call it WordTree", studying two references, then "build it to match the fun
@@ -278,7 +278,7 @@ and each has a small debug-run sibling so the audit still sees that code.
 **Phase 0b: Measure and source. DONE 2026-12-27.** `tools/build-wordtree-lexicon.mjs` and
 `games/wordtree/PROVENANCE.md`. Measurements are in "The dictionary" above.
 
-**Phase 1: `wordtree-core`, dictionary.** Red first: a test that `data/lexicon.txt` exists, is
+**Phase 1: `wordtree-core`, dictionary. DONE 2026-12-27.** Red first: a test that `data/lexicon.txt` exists, is
 sorted, unique, `a-z`, lengths 2 to 13, 160,556 words, SHA-256 pinned and paired with
 `Game::VERSION`. Then run the builder to commit the file. Then the DAWG, in Rust: `dawg::build`
 over the list, a committed `data/lexicon.dawg` with a regeneration test (fresh build equals the
@@ -415,3 +415,26 @@ before acting on it.
   local one, and an independent Python implementation agreeing on count and SHA-256.
 - `lexicon.txt` is not committed yet: it is data, and Phase 1 opens with the failing test it must
   satisfy.
+
+### Phase 1 execution, 2026-12-27
+
+- **Red, then data.** `tests/lexicon.rs` failed on the missing file before the builder ran;
+  the committed `lexicon.txt` is the builder's network output, identical to Phase 0b's.
+- **The DAWG matches an independent count.** `dawg::build` produces 116,521 edges (466,088
+  bytes with the header), the same edge count Phase 0b's separate Python minimiser measured.
+  The whole-lexicon build takes 0.11 s in release.
+- **The tests were seen to fail.** Flipping one bit of the committed DAWG turned both
+  whole-lexicon tests red, with the first differing word index and "stale: run the gen_dawg
+  generator". The first version of the enumeration assertion dumped 1.9 MB of word list on
+  failure; it now reports the first difference.
+- **A fact the plan had wrong by omission.** ENABLE2K predates "qi" and "za" (checked against
+  the list), so WordTree does not have them. WordSmith's study found QI its single most useful
+  word; Phase 5's self-play tuning will see the board without it. Pinned as non-words by a test.
+- **Hardening beyond the plan.** `build` refuses words longer than 13 letters, so enumeration can
+  stop at `MAX_WORD_LEN`; a unit test shows a self-referencing edge cannot loop it, and another
+  feeds unvalidated garbage to every lookup without a panic.
+- **Clippy.** Pedantic reads the brand name as an identifier; Rust doc comments write it in
+  backticks rather than adding a shared `clippy.toml`.
+- `npm run test:rust` (whole workspace, pinned 1.97.1) passes; the crate also builds for
+  `wasm32-unknown-unknown`.
+

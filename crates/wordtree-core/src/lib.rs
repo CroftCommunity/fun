@@ -5,6 +5,8 @@
 
 #![warn(missing_docs)]
 
+pub mod dawg;
+
 /// Which word list a game was played under. Bumped whenever `data/lexicon.txt`
 /// changes, so a record made under an earlier list can be told apart from a
 /// tampered one (`tests/lexicon.rs` pins this together with [`LEXICON_SHA256`]).

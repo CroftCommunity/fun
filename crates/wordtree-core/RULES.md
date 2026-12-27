@@ -1,0 +1,45 @@
+# wordtree-core: rules and determinism contract
+
+The deterministic heart of WordTree, a crossword tile game. This document is the
+source of truth for what the core implements; it grows one section per phase of
+`plans/2026-12-27-plan-wordtree.md`. Sections not yet written are not yet rules.
+
+## The dictionary
+
+**What counts as a word.** Exactly the lines of `data/lexicon.txt`: 160,556 words,
+lowercase `a-z`, 2 to 13 letters (`MIN_WORD_LEN`, `MAX_WORD_LEN`; the board is 13
+squares across). Nothing else is a word, whatever its case. Source and filtering:
+`games/wordtree/PROVENANCE.md` (ENABLE2K, public domain, ENABLE's own "Aggressive"
+expurgation). Some familiar short words are absent because ENABLE2K predates them;
+"qi" and "za" are pinned as non-words by a test so nobody is surprised later.
+
+**The list is versioned.** A finished game replays against the list it was played
+under, so the list is part of the record's meaning. `LEXICON_VERSION` and
+`LEXICON_SHA256` are pinned together in `tests/lexicon.rs`; changing the file without
+bumping the version, or the reverse, fails that test.
+
+| Version | SHA-256 of `lexicon.txt` | What changed |
+|---|---|---|
+| 1 | `7edf5fd2fc210528b787a9da268c8d54c6eda0d89d94a83dad13e1a57e164476` | First list (Phase 1) |
+
+**The shipped form is a DAWG.** The wasm embeds `data/lexicon.dawg`, not the text.
+The DAWG is the minimal word graph for the list (Appel and Jacobson's encoding, see
+`src/dawg.rs`): 116,521 edges, 466,088 bytes, built deterministically by
+`dawg::build`. Three tests tie it to the text:
+
+- `committed_dawg_is_a_fresh_build_of_the_lexicon`: the committed bytes equal a fresh
+  build of `lexicon.txt`.
+- `embedded_dawg_holds_exactly_the_lexicon`: walking the DAWG yields exactly the list,
+  and lookup agrees with the list for every word and for a near miss of every word.
+- `embedded_dawg_is_well_formed_and_its_size_is_pinned`: the bytes pass
+  `Dawg::from_bytes` and their size is pinned under the 512 KiB budget.
+
+To change the list: run `tools/build-wordtree-lexicon.mjs` (or edit its filtering),
+bump `LEXICON_VERSION` and `LEXICON_SHA256` together, add a row above, then re-lock
+the DAWG with
+`cargo test --release -p wordtree-core --test dawg -- --ignored gen_dawg`.
+
+**Lookups cannot panic.** Every read of the DAWG is bounds-checked and enumeration
+stops at `MAX_WORD_LEN`, so malformed or cyclic bytes give wrong answers, never a
+crash (a wasm panic aborts the module). The embedded bytes are proven well formed by
+the tests rather than re-checked on every load.
