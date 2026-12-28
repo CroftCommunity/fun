@@ -20,6 +20,7 @@ import { COLOR_SORT_GUIDE } from "./games/color-sort/color-sort-howto.js";
 import { ORCHARD_DROP_GUIDE } from "./games/orchard-drop/orchard-drop-howto.js";
 import { CRIBBAGE_GUIDE } from "./games/cribbage/cribbage-howto.js";
 import { CHESS_GUIDE } from "./games/chess/chess-howto.js";
+import { WORDTREE_GUIDE } from "./games/wordtree/wordtree-howto.js";
 
 export const GUIDES: Readonly<Record<string, Guide>> = {
   solitaire: SOLITAIRE_GUIDE,
@@ -40,6 +41,7 @@ export const GUIDES: Readonly<Record<string, Guide>> = {
   "orchard-drop": ORCHARD_DROP_GUIDE,
   cribbage: CRIBBAGE_GUIDE,
   chess: CHESS_GUIDE,
+  wordtree: WORDTREE_GUIDE,
 };
 
 /** The guide for a game id, or undefined if none is written yet. */

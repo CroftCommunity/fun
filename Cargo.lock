@@ -858,6 +858,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "wordtree-wasm"
+version = "0.0.0"
+dependencies = [
+ "pond-outcome",
+ "rand_chacha",
+ "serde",
+ "serde_json",
+ "wordtree-core",
+ "wordtree-solver",
+]
+
+[[package]]
 name = "wyrdle-core"
 version = "0.0.0"
 dependencies = [

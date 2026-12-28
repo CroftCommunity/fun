@@ -92,6 +92,7 @@ const BY_GAME: Readonly<Record<string, string>> = {
   blockdoku: "morning-grid",
   2048: "save-point-morning",
   "orchard-drop": "morning-after-the-rain",
+  wordtree: "morning-in-the-lower-valley",
 };
 
 const KNOWN = new Set(TRACKS.map((t) => t.id));

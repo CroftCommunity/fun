@@ -29,6 +29,7 @@ import { colorSortChip, colorSortModule, colorSortSetup } from "./games/color-so
 import { orchardDropModule, orchardSetup } from "./games/orchard-drop/orchard-drop.js";
 import { cribbageModule, cribbageSetup } from "./games/cribbage/cribbage.js";
 import { chessModule, chessSetup } from "./games/chess/chess.js";
+import { wordTreeModule, wordTreeSetup } from "./games/wordtree/wordtree.js";
 
 /** What fun.croft.ing ships, in drawer order. */
 export const SHIPPED: readonly GameEntry[] = [
@@ -224,6 +225,17 @@ export const SHIPPED: readonly GameEntry[] = [
     pitch: "Tap a piece, then where it goes — only legal moves light up. Castle, take en passant, promote. The Engine plays back; every finished game is a record anyone can re-verify.",
     setup: chessSetup,
     load: chessModule,
+  },
+  {
+    id: "wordtree",
+    title: "WordTree",
+    emoji: "🌳",
+    status: "playable",
+    icon: true,
+    group: "versus",
+    pitch: "Lay letter tiles crossword-style on a 13 by 13 grove, and outscore The Engine. It never sees your tiles; every finished game is a record anyone can re-verify.",
+    setup: wordTreeSetup,
+    load: wordTreeModule,
   },
 ];
 

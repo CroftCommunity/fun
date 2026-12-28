@@ -458,6 +458,38 @@ const SHOTS = [
     },
   },
   {
+    name: "wordtree-board",
+    clip: ".wt-game",
+    async run(page) {
+      // The first seed where you open and the engine's pick for you is a play
+      // across the Seed with no Acorn: staged through the board itself, so the
+      // shot shows placed tiles and the preview line, as the caption says.
+      let plan = null;
+      for (let seed = 1; seed < 60 && !plan; seed += 1) {
+        await page.goto(`${origin}/wordtree/?seed=${seed}&fast=1`, { waitUntil: "networkidle" });
+        await page.waitForFunction(() => Boolean(window.__wordtree));
+        await page.waitForFunction(() => !window.__wordtree.busy());
+        plan = await page.evaluate(() => {
+          const h = window.__wordtree;
+          const v = h.game.view();
+          if (v.opener !== 1 || v.moves !== 0) return null;
+          const code = h.game.liveMove("Expert");
+          if (!code || !/^\d+,\d+,a:[a-z]{3,5}$/.test(code)) return null;
+          const [head, letters] = code.split(":");
+          const [r, c] = head.split(",").map(Number);
+          return { r, c, letters };
+        });
+      }
+      if (!plan) throw new Error("wordtree-board: no seed opens with a plain across play");
+      for (let i = 0; i < plan.letters.length; i += 1) {
+        const letter = plan.letters[i].toUpperCase();
+        await page.locator(".wt-rack-tile", { has: page.locator(".wt-letter", { hasText: new RegExp(`^${letter}$`) }) }).first().click();
+        await page.click(`.wt-cell[data-row="${plan.r}"][data-col="${plan.c + i}"]`);
+      }
+      await page.waitForFunction(() => /= \d+/.test(document.querySelector(".wt-status")?.textContent ?? ""));
+    },
+  },
+  {
     name: "chess-board",
     clip: ".chess-game",
     async run(page) {

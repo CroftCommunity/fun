@@ -910,3 +910,43 @@ export function setFurrowOrient(orient: FurrowOrient): void {
     // Storage denied (private mode): the setting still applies for the session.
   }
 }
+
+// ---------- WordTree ----------
+
+/** WordTree difficulty. Easy and Medium play only common words; Expert ranks by
+ *  score plus a learned value of the tiles kept, with no noise. Not "Perfect":
+ *  the leave is a model and the engine's rack is hidden from you, yours from it
+ *  (see `crates/wordtree-solver/src/engine.rs`). */
+export type WordTreeLevel = "Easy" | "Medium" | "Hard" | "Expert";
+const WORDTREE_LEVELS: readonly WordTreeLevel[] = ["Easy", "Medium", "Hard", "Expert"];
+const WORDTREE_LEVEL_KEY = "fun-wordtree-level";
+
+/** Pure resolver: a stored known WordTree level wins; otherwise the default. */
+export function resolveWordTreeLevel(stored: string | null, fallback: WordTreeLevel): WordTreeLevel {
+  return WORDTREE_LEVELS.includes(stored as WordTreeLevel) ? (stored as WordTreeLevel) : fallback;
+}
+
+export function wordTreeLevel(): WordTreeLevel {
+  try {
+    return resolveWordTreeLevel(localStorage.getItem(WORDTREE_LEVEL_KEY), "Medium");
+  } catch {
+    return "Medium";
+  }
+}
+export function setWordTreeLevel(level: WordTreeLevel): void {
+  try {
+    localStorage.setItem(WORDTREE_LEVEL_KEY, level);
+  } catch {
+    // Storage denied (private mode): the choice still applies for the session.
+  }
+}
+
+const WORDTREE_TUTOR_KEY = "fun-wordtree-tutor";
+
+/** Show the engine-grounded tutor in WordTree: **off by default**. */
+export function wordTreeTutorEnabled(): boolean {
+  return read(WORDTREE_TUTOR_KEY, false);
+}
+export function setWordTreeTutor(on: boolean): void {
+  write(WORDTREE_TUTOR_KEY, on);
+}

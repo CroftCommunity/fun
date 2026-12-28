@@ -5508,3 +5508,139 @@ dialog.signin-sheet::backdrop { background: rgba(0, 0, 0, 0.45); }
   margin-inline: auto;
   padding: 0.25rem 0.25rem 0 0;
 }
+
+/* ---------- WordTree ---------- */
+/* §4b: a cell is the stage's short side over 13, after the room the status line,
+   the rack and the actions take below the board. Never the viewport. */
+.wt-game {
+  --wt-cell: clamp(1.5rem, calc(min(var(--room-w, 100vw) - 1rem, var(--room-h, 100vh) - 11rem) / 13), 3.4rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+.wt-board {
+  display: grid;
+  grid-template-rows: repeat(13, var(--wt-cell));
+  gap: 1px;
+  padding: 1px;
+  background: var(--wt-board);
+  border-radius: 6px;
+}
+.wt-row {
+  display: grid;
+  grid-template-columns: repeat(13, var(--wt-cell));
+  gap: 1px;
+}
+.wt-cell {
+  position: relative;
+  width: var(--wt-cell);
+  height: var(--wt-cell);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--wt-square);
+  color: var(--wt-mark-ink);
+  font: inherit;
+  cursor: default;
+}
+.wt-cell.wt-leaf { background: var(--wt-leaf); }
+.wt-cell.wt-blossom { background: var(--wt-blossom); }
+.wt-cell.wt-branch { background: var(--wt-branch); }
+.wt-cell.wt-crown { background: var(--wt-crown); }
+.wt-cell.wt-seed { background: var(--wt-seed); }
+.wt-cell.wt-has-tile { background: var(--wt-tile); color: var(--wt-tile-ink); }
+.wt-cell.legal {
+  cursor: pointer;
+  outline: 2px dashed var(--wt-legal);
+  outline-offset: -3px;
+}
+.wt-cell.wt-staged { box-shadow: inset 0 0 0 2px var(--wt-staged); cursor: pointer; }
+.wt-cell.wt-last { box-shadow: inset 0 0 0 2px var(--wt-last); }
+.wt-mark {
+  font-size: calc(var(--wt-cell) * 0.34);
+  font-weight: 600;
+  line-height: 1;
+}
+.wt-letter {
+  font-size: calc(var(--wt-cell) * 0.56);
+  font-weight: 700;
+  line-height: 1;
+}
+.wt-value {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  font-size: calc(var(--wt-cell) * 0.26);
+  line-height: 1;
+}
+.wt-status {
+  min-height: 1.5rem;
+  margin: 0;
+  text-align: center;
+}
+.wt-flash.win { font-weight: 700; }
+.wt-rack {
+  display: flex;
+  gap: 0.35rem;
+  min-height: 3rem;
+}
+.wt-rack-tile {
+  position: relative;
+  width: 2.9rem;
+  height: 2.9rem;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--wt-tile);
+  color: var(--wt-tile-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.wt-rack-tile .wt-letter { font-size: 1.5rem; }
+.wt-rack-tile .wt-value { font-size: 0.75rem; right: 4px; bottom: 3px; }
+.wt-rack-tile.selected { box-shadow: 0 0 0 3px var(--wt-legal), inset 0 0 0 2px var(--wt-legal); transform: translateY(-3px); }
+.wt-rack-tile.swap { box-shadow: 0 0 0 3px var(--wt-last); }
+.wt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.wt-actions button {
+  min-height: 44px;
+  padding: 0 0.9rem;
+}
+.wt-acorn-picker {
+  position: absolute;
+  inset: auto 0.5rem 0.5rem;
+  z-index: 3;
+  padding: 0.75rem;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+.wt-acorn-title { margin: 0 0 0.5rem; font-weight: 600; }
+.wt-acorn-letters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 0.25rem;
+}
+.wt-acorn-letter, .wt-acorn-cancel { min-height: 44px; }
+.wt-acorn-cancel { margin-top: 0.5rem; }
+.wt-tutor {
+  max-width: 34rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.wt-coach, .wt-tutor-note { margin: 0.25rem 0; }
+.wt-tutor-list { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+.wt-final { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; --wt-cell: 1.35rem; }
+.wt-final-rack { margin: 0; }

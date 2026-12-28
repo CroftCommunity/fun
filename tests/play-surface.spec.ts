@@ -200,9 +200,10 @@ const GRIDS: readonly { id: string; url: string; surface: readonly string[] }[] 
   { id: "2048", url: "/2048/?seed=7", surface: [".t48-board", ".gf-pad"] },
   { id: "wyrdle", url: "/wyrdle/?seed=7", surface: [".wy-grid", ".wy-keyboard"] },
   { id: "blockdoku", url: "/blockdoku/?seed=7", surface: [".bdk-board", ".bdk-tray"] },
+  { id: "wordtree", url: "/wordtree/?seed=7", surface: [".wt-board", ".wt-rack", ".wt-actions"] },
 ];
 
-test("mock F2.1: at 1280×900 a grid board's play surface uses at least 80% of one axis of the stage (Othello, checkers, chess, Drop 4, Dots, 2048, Wyrdle, Blockdoku)", async ({ page }) => {
+test("mock F2.1: at 1280×900 a grid board's play surface uses at least 80% of one axis of the stage (Othello, checkers, chess, Drop 4, Dots, 2048, Wyrdle, Blockdoku, WordTree)", async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   for (const g of GRIDS) {
     await page.goto(g.url);
