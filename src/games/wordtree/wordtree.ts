@@ -240,6 +240,15 @@ export function wordTreeModule(): GameModule {
   /** The core's reason for the last refused move; shown until the staged tiles change. */
   let refusal: string | null = null;
   let coach: string | null = null;
+  /** The board shown at 44px squares in its own scrolling region. */
+  let zoomed = false;
+  /** Where typed letters go next, and which way they run. */
+  let cursor: { row: number; col: number } | null = null;
+  let across = true;
+  /** True once a letter has been typed this turn: the cursor arrow shows. */
+  let typing = false;
+  /** A square to bring into view in the zoomed board after the next redraw. */
+  let reveal: { row: number; col: number } | null = null;
 
   const view = (): UiView | null => (game ? game.view() : null);
   const live = (v: UiView | null): v is UiView => v !== null && v.result === -1;
@@ -247,6 +256,8 @@ export function wordTreeModule(): GameModule {
 
   const clearTurn = (): void => {
     refusal = null;
+    typing = false;
+    cursor = null;
     selected = null;
     staged = [];
     swapping = null;
@@ -339,6 +350,7 @@ export function wordTreeModule(): GameModule {
         if (tile) classes.push("wt-has-tile");
         if (stagedTile) classes.push("wt-staged");
         if (ring.has(`${r},${c}`)) classes.push("wt-last");
+        if (typing && cursor?.row === r && cursor.col === c) classes.push("wt-cursor", across ? "wt-across" : "wt-down");
         const legal = glow.has(`${r},${c}`);
         if (legal) classes.push("legal");
         const cell = el("button", {
@@ -413,6 +425,7 @@ export function wordTreeModule(): GameModule {
       "wt-pass": "⏭",
       "wt-swap-confirm": "⇄",
       "wt-swap-cancel": "✕",
+      "wt-zoom": zoomed ? "⊖" : "⊕",
     };
     const button = (cls: string, label: string, onPress: () => void, enabled: boolean): HTMLButtonElement => {
       const b = el(
@@ -425,6 +438,11 @@ export function wordTreeModule(): GameModule {
       b.addEventListener("click", onPress);
       return b;
     };
+    const zoomButton = (): HTMLButtonElement => {
+      const b = button("wt-zoom", zoomed ? "Zoom out" : "Zoom in", toggleZoom, true);
+      b.setAttribute("aria-pressed", String(zoomed));
+      return b;
+    };
     if (swapping) {
       const n = swapping.size;
       row.append(
@@ -433,6 +451,7 @@ export function wordTreeModule(): GameModule {
           swapping = null;
           render();
         }, interactive),
+        zoomButton(),
       );
       return row;
     }
@@ -452,13 +471,15 @@ export function wordTreeModule(): GameModule {
         render();
       }, interactive && canSwap),
       button("wt-pass", "Pass", () => void submit("-"), interactive),
+      zoomButton(),
     );
     return row;
   };
 
   const renderAcornPicker = (): HTMLElement => {
     const picker = el("div", { class: "wt-acorn-picker", role: "dialog", "aria-label": "Which letter is this Acorn?" });
-    picker.append(el("p", { class: "wt-acorn-title" }, "Which letter is this Acorn?"));
+    const head = el("div", { class: "wt-acorn-head" }, el("p", { class: "wt-acorn-title" }, "Which letter is this Acorn?"));
+    picker.append(head);
     const grid = el("div", { class: "wt-acorn-letters" });
     for (let i = 0; i < 26; i += 1) {
       const letter = String.fromCharCode(65 + i);
@@ -478,7 +499,8 @@ export function wordTreeModule(): GameModule {
       acornAt = null;
       render();
     });
-    picker.append(grid, cancel);
+    head.append(cancel);
+    picker.append(grid);
     return picker;
   };
 
@@ -503,6 +525,9 @@ export function wordTreeModule(): GameModule {
 
   const statusLine = (v: UiView): string => {
     if (refusal) return refusal;
+    if (typing && cursor && staged.length === 0) {
+      return `Typing ${across ? "across" : "down"} from row ${cursor.row + 1}, column ${cursor.col + 1}. Press / to turn.`;
+    }
     if (staged.length && game) {
       const p = game.preview(staged);
       if (p.ok) return previewLine(p.words, p.total, p.fullBloom, layout!.fullBloom);
@@ -522,10 +547,21 @@ export function wordTreeModule(): GameModule {
     if (!container || !game || !layout || ending) return;
     const v = game.view();
     const interactive = humanTurn(v);
+    // The player owns focus and the zoomed board's scroll; a redraw must keep both.
+    const before = container.querySelector<HTMLElement>(".wt-board-viewport");
+    const scroll = before ? { left: before.scrollLeft, top: before.scrollTop } : null;
+    const focus = focusKey(document.activeElement);
+    const viewport = el(
+      "div",
+      zoomed
+        ? { class: "wt-board-viewport zoomed", tabindex: "0", role: "region", "aria-label": "The board, zoomed in: scroll to move around it" }
+        : { class: "wt-board-viewport" },
+      renderBoard(v, interactive && !acornAt),
+    );
     const column = el(
       "div",
       { class: "wt-game" },
-      el("div", { class: "wt-play-area" }, renderBoard(v, interactive && !acornAt), renderActions(v, interactive && !acornAt)),
+      el("div", { class: "wt-play-area" }, viewport, renderActions(v, interactive && !acornAt)),
       el("p", { class: "wt-status", role: "status", "aria-live": "polite" }, statusLine(v)),
       renderRack(v, interactive && !acornAt),
     );
@@ -533,7 +569,174 @@ export function wordTreeModule(): GameModule {
     if (tutor) column.append(tutor);
     if (acornAt) column.append(renderAcornPicker());
     container.replaceChildren(column);
+    markTiny();
+    if (zoomed) {
+      if (scroll) {
+        viewport.scrollLeft = scroll.left;
+        viewport.scrollTop = scroll.top;
+      }
+      const target = reveal ?? (scroll ? null : zoomFocus(v));
+      if (target) bringIntoView(viewport, target);
+    }
+    reveal = null;
+    restoreFocus(focus);
     declare();
+  }
+
+  /**
+   * Below about 21px a square's mark (2L, 3W) and a tile's value are too small to
+   * read, and axe rightly fails their contrast. Then the unzoomed board shows
+   * letters only; each square's spoken label still says what it is, and Zoom
+   * shows it all at 44px.
+   */
+  function markTiny(): void {
+    const board = container?.querySelector<HTMLElement>(".wt-board-viewport:not(.zoomed) .wt-board");
+    const cell = board?.querySelector<HTMLElement>(".wt-cell");
+    if (board && cell) board.classList.toggle("wt-tiny", cell.getBoundingClientRect().width < 21);
+  }
+  let resizeWatch: ResizeObserver | null = null;
+
+  type FocusKey = { kind: "cell"; row: number; col: number } | { kind: "slot"; slot: number } | { kind: "class"; cls: string };
+
+  /** Which control had focus, by what survives a redraw: a square's position, a rack slot, a button's class. */
+  function focusKey(active: Element | null): FocusKey | null {
+    if (!(active instanceof HTMLElement) || !container?.contains(active)) return null;
+    if (active.dataset.row !== undefined) return { kind: "cell", row: Number(active.dataset.row), col: Number(active.dataset.col) };
+    if (active.dataset.slot !== undefined) return { kind: "slot", slot: Number(active.dataset.slot) };
+    const cls = active.classList[0];
+    return cls ? { kind: "class", cls } : null;
+  }
+
+  function restoreFocus(key: FocusKey | null): void {
+    if (!container) return;
+    const want = typing && cursor ? ({ kind: "cell", row: cursor.row, col: cursor.col } as const) : key;
+    if (!want) return;
+    const target =
+      want.kind === "cell"
+        ? container.querySelector<HTMLElement>(`.wt-cell[data-row="${want.row}"][data-col="${want.col}"]`)
+        : want.kind === "slot"
+          ? container.querySelector<HTMLElement>(`.wt-rack-tile[data-slot="${want.slot}"]`)
+          : container.querySelector<HTMLElement>(`.${want.cls}`);
+    if (target && !(target as HTMLButtonElement).disabled) target.focus({ preventScroll: true });
+  }
+
+  /** Where the zoomed board should look first: your newest tile, the square a selected tile can go, the engine's last word, the Seed. */
+  function zoomFocus(v: UiView): { row: number; col: number } {
+    const newest = staged[staged.length - 1];
+    if (newest) return newest;
+    if (selected !== null && game) {
+      const first = game.nextSquares(staged)[0];
+      if (first) return { row: first[0], col: first[1] };
+    }
+    const last = v.last?.squares[0];
+    if (last) return { row: last[0], col: last[1] };
+    return { row: layout!.seed[0], col: layout!.seed[1] };
+  }
+
+  /** Scroll the zoomed board so a square sits in the middle of it. */
+  function bringIntoView(viewport: HTMLElement, sq: { row: number; col: number }): void {
+    const cell = viewport.querySelector<HTMLElement>(`.wt-cell[data-row="${sq.row}"][data-col="${sq.col}"]`);
+    if (!cell) return;
+    viewport.scrollLeft = cell.offsetLeft - viewport.clientWidth / 2 + cell.offsetWidth / 2;
+    viewport.scrollTop = cell.offsetTop - viewport.clientHeight / 2 + cell.offsetHeight / 2;
+  }
+
+  function toggleZoom(): void {
+    zoomed = !zoomed;
+    render();
+  }
+
+  // ---------- typing ----------
+
+  /** The direction the staged tiles fix, if two or more are down. */
+  function stagedDirection(): boolean | null {
+    if (staged.length < 2) return null;
+    if (staged.every((t) => t.row === staged[0]!.row)) return true;
+    if (staged.every((t) => t.col === staged[0]!.col)) return false;
+    return null;
+  }
+
+  /** The next square from `from` along the typing direction that holds no tile, or null off the board. */
+  function nextFree(v: UiView, from: { row: number; col: number }): { row: number; col: number } | null {
+    let { row, col } = from;
+    while (row < 13 && col < 13) {
+      const empty = v.board[row]![col] === "." && !staged.some((t) => t.row === row && t.col === col);
+      if (empty) return { row, col };
+      if (across) col += 1;
+      else row += 1;
+    }
+    return null;
+  }
+
+  function typeLetter(letter: string): void {
+    if (!game || !cursor) return;
+    const v = game.view();
+    const fixed = stagedDirection();
+    if (fixed !== null) across = fixed;
+    const square = nextFree(v, cursor);
+    // The core decides: a letter goes only where `next_squares` offers.
+    if (!square || !game.nextSquares(staged).some(([r, c]) => r === square.row && c === square.col)) {
+      refusal = "That square is not on your play’s line.";
+      render();
+      return;
+    }
+    const used = new Set(staged.map((t) => t.slot));
+    const rack = [...v.rack];
+    let slot = rack.findIndex((t, i) => t === letter && !used.has(i));
+    let shown = letter;
+    if (slot < 0) {
+      slot = rack.findIndex((t, i) => t === "?" && !used.has(i));
+      shown = letter.toUpperCase(); // an Acorn standing as this letter
+    }
+    if (slot < 0) {
+      refusal = `There is no ${letter.toUpperCase()} in your rack.`;
+      render();
+      return;
+    }
+    staged.push({ row: square.row, col: square.col, letter: shown, slot });
+    refusal = null;
+    selected = null;
+    const after = across ? { row: square.row, col: square.col + 1 } : { row: square.row + 1, col: square.col };
+    cursor = after.row < 13 && after.col < 13 ? after : square;
+    reveal = square;
+    render();
+  }
+
+  function onKey(e: KeyboardEvent): void {
+    if (!game || !humanTurn(game.view()) || acornAt || swapping) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const active = document.activeElement;
+    const onCell = active instanceof HTMLElement && active.dataset.row !== undefined;
+    if (/^[a-zA-Z]$/.test(e.key) && onCell) {
+      e.preventDefault();
+      if (!typing || !cursor) {
+        cursor = { row: Number(active.dataset.row), col: Number(active.dataset.col) };
+        typing = true;
+      }
+      typeLetter(e.key.toLowerCase());
+    } else if (e.key === "/" && onCell) {
+      e.preventDefault();
+      typing = true;
+      cursor ??= { row: Number(active.dataset.row), col: Number(active.dataset.col) };
+      across = !across;
+      render();
+    } else if (e.key === "Backspace" && staged.length > 0) {
+      e.preventDefault();
+      const last = staged.pop()!;
+      cursor = { row: last.row, col: last.col };
+      typing = true;
+      refusal = null;
+      render();
+    } else if (e.key === "Enter" && onCell && staged.length > 0) {
+      e.preventDefault();
+      playStaged();
+    } else if (e.key === "Escape" && staged.length > 0) {
+      e.preventDefault();
+      staged = [];
+      refusal = null;
+      typing = false;
+      render();
+    }
   }
 
   // ---------- input ----------
@@ -553,6 +756,7 @@ export function wordTreeModule(): GameModule {
     if (!game) return;
     const v = game.view();
     if (!humanTurn(v)) return;
+    cursor = { row, col };
     const already = staged.findIndex((s) => s.row === row && s.col === col);
     if (already >= 0) {
       staged.splice(already, 1);
@@ -573,6 +777,7 @@ export function wordTreeModule(): GameModule {
     selected = null;
     status = "";
     refusal = null;
+    reveal = { row, col };
     render();
   }
 
@@ -807,6 +1012,11 @@ export function wordTreeModule(): GameModule {
       disposed = false;
       level = wordTreeLevel();
       frame?.onSettingsChange(() => render()); // Hints flips the verb
+      container.addEventListener("keydown", onKey);
+      if (typeof ResizeObserver === "function") {
+        resizeWatch = new ResizeObserver(() => markTiny());
+        resizeWatch.observe(container);
+      }
       declare();
       container.replaceChildren(el("div", { class: "sol-loading" }, "Loading WordTree…"));
       void (async () => {
@@ -841,6 +1051,9 @@ export function wordTreeModule(): GameModule {
     unmount(): void {
       disposed = true;
       delete window.__wordtree;
+      container?.removeEventListener("keydown", onKey);
+      resizeWatch?.disconnect();
+      resizeWatch = null;
       container?.replaceChildren();
       container = null;
       frame = null;

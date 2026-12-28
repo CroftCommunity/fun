@@ -12,6 +12,11 @@ earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-28 **wordtree:** fits every phone held upright, down to an iPhone SE: on a short
+  screen the buttons stand beside the board, and a new Zoom button shows the board at full-size
+  squares you can drag around. On a keyboard, click or tab to a square and type your word; `/`
+  turns it down, Backspace takes a letter back, Enter plays. The Acorn's letter picker no longer
+  hides under the score bar on a small phone. (plan wordtree-small-phones-and-typing)
 - 2026-12-28 **color-sort:** pressing Hint again and again now always finishes the puzzle. On some
   puzzles (today's daily among them) the hints went round in a circle, each one undoing the last,
   because every hint came from a fresh search; a hint now keeps following the line it came from
