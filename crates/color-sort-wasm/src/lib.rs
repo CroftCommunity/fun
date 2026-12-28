@@ -68,6 +68,13 @@ struct Session {
     seed: u64,
     par: u32,
     assistance_used: bool,
+    /// The rest of the winning line the last hint came from, and the position
+    /// (state hash) its first move applies to. A hint keeps following one line
+    /// while the player does: re-searching from each position can pick a line
+    /// that starts by undoing the last hint, and hint-following then cycles
+    /// (it did on the 2026-12-28 daily).
+    hint_line: Vec<Move>,
+    hint_at: Option<String>,
 }
 
 static mut STATE: Option<Session> = None;
@@ -136,6 +143,8 @@ fn start_generated(base: u32, colors: u8, empties: u8) {
         seed,
         par,
         assistance_used: false,
+        hint_line: Vec::new(),
+        hint_at: None,
     });
 }
 
@@ -161,6 +170,8 @@ pub extern "C" fn new_daily(day_index: u32) {
         seed,
         par: entry.par,
         assistance_used: false,
+        hint_line: Vec::new(),
+        hint_at: None,
     });
 }
 
@@ -194,6 +205,8 @@ pub extern "C" fn new_packed(seed_lo: u32, seed_hi: u32) {
         seed,
         par: 0,
         assistance_used: false,
+        hint_line: Vec::new(),
+        hint_at: None,
     });
 }
 
@@ -289,7 +302,12 @@ pub extern "C" fn hint() -> *const u8 {
     if s.game.is_won() {
         return set_out_str("null");
     }
-    match find_win(s.game.state(), NODE_BUDGET).and_then(|line| line.into_iter().next()) {
+    let here = s.game.current_hash();
+    if s.hint_at.as_deref() != Some(here.as_str()) || s.hint_line.is_empty() {
+        s.hint_line = find_win(s.game.state(), NODE_BUDGET).unwrap_or_default();
+        s.hint_at = Some(here);
+    }
+    match s.hint_line.first() {
         Some(mv) => set_out_str(&format!("{{\"from\":{},\"to\":{}}}", mv.from, mv.to)),
         None => set_out_str("null"),
     }
@@ -306,8 +324,19 @@ pub extern "C" fn pour(from: u32, to: u32) -> u32 {
         from: from as usize,
         to: to as usize,
     };
+    let before = s.game.current_hash();
     match s.game.play(mv) {
-        Ok(_) => 0,
+        Ok(_) => {
+            // Following the hint line advances it; any other pour leaves it.
+            if s.hint_at.as_deref() == Some(before.as_str()) && s.hint_line.first() == Some(&mv) {
+                s.hint_line.remove(0);
+                s.hint_at = Some(s.game.current_hash());
+            } else {
+                s.hint_line.clear();
+                s.hint_at = None;
+            }
+            0
+        }
         Err(color_sort_core::MoveError::Illegal) => 1,
         Err(color_sort_core::MoveError::GameOver) => 2,
     }
@@ -440,5 +469,35 @@ mod tests {
             !view["moves"].as_array().unwrap().is_empty(),
             "has legal moves"
         );
+
+        // Following the hint, again and again, wins. It did not on the daily
+        // for 2026-12-28 (day 20815): each hint was the first move of a fresh
+        // budgeted search, and one search's first pour led to a position whose
+        // search began by pouring it back, so the hints went round in a circle.
+        // Every daily in the pack, today's first; release only for the full pack.
+        let days: Vec<u32> = if cfg!(debug_assertions) {
+            vec![20815]
+        } else {
+            std::iter::once(20815).chain(0..365).collect()
+        };
+        for day in days {
+            new_daily(day);
+            let mut pours = 0;
+            while is_won() == 0 {
+                let hptr = hint();
+                let hn = out_len() as usize;
+                // SAFETY: single-threaded test; hint just wrote OUT.
+                let h: serde_json::Value =
+                    serde_json::from_slice(unsafe { std::slice::from_raw_parts(hptr, hn) })
+                        .unwrap();
+                let (from, to) = (
+                    h["from"].as_u64().unwrap() as u32,
+                    h["to"].as_u64().unwrap() as u32,
+                );
+                assert_eq!(pour(from, to), 0, "day {day}: the hinted pour applies");
+                pours += 1;
+                assert!(pours < 200, "day {day}: 200 hinted pours without a win");
+            }
+        }
     }
 }
