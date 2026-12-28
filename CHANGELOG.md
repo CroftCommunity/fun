@@ -5,13 +5,24 @@ landing *is* releasing: sections are months, each entry dated by its landing. Pe
 `CroftC/.claude/CHANGELOGS.md`, the branch that changes something a player runs adds its
 entry here before it lands. Contexts are the shelf's chrome and the individual games.
 
-Contexts: shelf · mahjong · looseends · color-sort · align · 2048 · bubble · checkers · chess · wyrdle · trio-tumble · othello · cribbage · furrow · dots · drop4 · blockdoku · orchard · sinker · solitaire · every-game · frame · tooling
+Contexts: shelf · wordtree · mahjong · looseends · color-sort · align · 2048 · bubble · checkers · chess · wyrdle · trio-tumble · othello · cribbage · furrow · dots · drop4 · blockdoku · orchard · sinker · solitaire · every-game · frame · tooling
 
 Started 2026-08-29; the August entries below are the landings of that month, and everything
 earlier is in `git log`.
 
 ## 2026-12
 
+- 2026-12-28 **color-sort:** pressing Hint again and again now always finishes the puzzle. On some
+  puzzles (today's daily among them) the hints went round in a circle, each one undoing the last,
+  because every hint came from a fresh search; a hint now keeps following the line it came from
+  for as long as you do.
+- 2026-12-28 **wordtree:** a new game, WordTree (`/wordtree/`): lay letter tiles crossword-style
+  on a 13 by 13 grove and outscore The Engine at Easy, Medium, Hard or Expert. Tap a tile and the
+  squares it may go on glow; the line under the board previews your words and score, or names the
+  word that is not a word. Its board, letter values and tile counts are its own, worked out from its
+  dictionary (ENABLE, public domain, offensive words removed). The engine never sees your tiles, a
+  hint counts as assistance, a tutor (off by default) grades your plays, and every finished game is a
+  record anyone can re-verify from a share link. (plan wordtree)
 - 2026-12-23 **shelf:** the Usage data page's introduction now names the once-a-day counts (roughly
   where in the world, and what kind of browser and device), and says that sharing starts off in a
   browser that asks sites not to share your data. What is counted and sent has not changed.

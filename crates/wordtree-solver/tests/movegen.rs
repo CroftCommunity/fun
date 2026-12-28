@@ -203,18 +203,29 @@ fn matches_brute_force_with_an_acorn() {
 }
 
 #[test]
-fn brute_force_agrees_on_one_small_position_in_debug_too() {
-    // So the mutation audit, which builds debug, still compares against the reference.
-    let v = &positions(3, 3)[2];
-    let letters: Vec<RackTile> = v
-        .rack
-        .iter()
-        .copied()
-        .filter(|t| *t != RackTile::Acorn)
-        .take(3)
-        .collect();
-    let v = with_rack(v, letters);
-    assert_eq!(generated(&v), brute(&v));
+fn brute_force_agrees_on_small_racks_in_debug_too() {
+    // So the mutation audit, which builds debug, still compares against the
+    // reference on real mid-game boards: four lettered tiles, and three with an
+    // Acorn, over the first positions of three games.
+    let mut compared = 0;
+    for seed in 0..3 {
+        for v in positions(seed, 5).into_iter().skip(1) {
+            let letters: Vec<RackTile> = v
+                .rack
+                .iter()
+                .copied()
+                .filter(|t| *t != RackTile::Acorn)
+                .collect();
+            let four = with_rack(&v, letters.iter().copied().take(4).collect());
+            assert_eq!(generated(&four), brute(&four), "seed {seed}");
+            let mut wild: Vec<RackTile> = letters.iter().copied().take(2).collect();
+            wild.push(RackTile::Acorn);
+            let wild = with_rack(&v, wild);
+            assert_eq!(generated(&wild), brute(&wild), "seed {seed}, with an Acorn");
+            compared += brute(&four).len();
+        }
+    }
+    assert!(compared > 100, "only {compared} plays compared");
 }
 
 #[test]

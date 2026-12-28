@@ -128,6 +128,23 @@ fn every_other_spelling_is_refused() {
 }
 
 #[test]
+fn a_zero_coordinate_is_a_coordinate_and_lengths_are_capped_where_nothing_else_refuses() {
+    let empty = board(&[]);
+    // 0 is written "0", not refused as a leading zero.
+    let edge = Move::Play(vec![p(6, 0, 'a'), p(6, 1, 't')]);
+    assert_eq!(encode(&empty, &edge), Ok("6,0,a:at".to_owned()));
+    assert_eq!(decode(&empty, "6,0,a:at"), Ok(edge));
+    // Eight letters on open board: only the rack-size cap refuses them.
+    assert_eq!(decode(&empty, "0,0,a:abcdefgh"), Err(NotationError::Syntax));
+    // An eight-tile exchange: only the cap refuses it here too.
+    assert_eq!(decode(&empty, "x:abcdefgh"), Err(NotationError::Syntax));
+    assert!(
+        decode(&empty, "x:abcdefg").is_ok(),
+        "seven is a rack's worth"
+    );
+}
+
+#[test]
 fn a_play_that_is_not_one_line_has_no_code() {
     let b = board(&[]);
     let bent = Move::Play(vec![p(6, 6, 'a'), p(7, 7, 't')]);

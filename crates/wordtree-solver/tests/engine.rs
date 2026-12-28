@@ -199,3 +199,75 @@ fn sloppier_levels_draw_from_the_rng() {
         .collect();
     assert!(picks.len() > 1, "Easy should not always play the same move");
 }
+
+#[test]
+fn levels_have_codes_and_out_of_range_is_expert() {
+    let levels: Vec<Level> = (0..5).map(Level::from_code).collect();
+    assert_eq!(
+        levels,
+        [
+            Level::Easy,
+            Level::Medium,
+            Level::Hard,
+            Level::Expert,
+            Level::Expert
+        ]
+    );
+}
+
+#[test]
+fn in_the_endgame_each_tile_kept_costs_twice_its_value() {
+    // Bag empty: "at" keeps the q (10), which costs 2 x 10 x 10 tenths.
+    let s = fixture("atq", "xe", "");
+    let mut v = View::for_seat(&s, Seat::A);
+    v.unseen = [0; 27];
+    v.unseen[usize::from(b'x' - b'a')] = 1;
+    v.unseen[usize::from(b'e' - b'a')] = 1;
+    let list = options(&v, band_for(Level::Expert));
+    let at = list.iter().find(|o| o.code == "6,6,a:at").expect("at");
+    assert_eq!(at.equity, 10 * 5 - 2 * 10 * 10);
+}
+
+#[test]
+fn a_vocabulary_of_n_words_means_the_first_n_and_no_more() {
+    // "you" is the most common word (rank 0): a vocabulary of none refuses it,
+    // a vocabulary of one allows it.
+    assert_eq!(engine::common_words().next(), Some("you"));
+    let s = fixture("you", "aaaaaaa", "");
+    let v = View::for_seat(&s, Seat::A);
+    let with = |n: usize| {
+        let mut band = band_for(Level::Expert);
+        band.vocabulary = Some(n);
+        options(&v, band)
+            .into_iter()
+            .filter(|o| !o.words.is_empty())
+            .count()
+    };
+    assert_eq!(with(0), 0);
+    assert!(with(1) > 0);
+}
+
+#[test]
+fn easy_plays_its_best_about_half_the_time() {
+    // Easy: a 60% chance of a uniform pick among the top 6, so the best is
+    // played with probability 0.4 + 0.6 / 6 = 0.5. Over 400 seeds, deterministic.
+    let s = GameState::new(6);
+    let v = View::for_seat(&s, s.to_move());
+    let best = options(&v, band_for(Level::Easy))
+        .into_iter()
+        .next()
+        .expect("an option")
+        .code;
+    let hits = (0..400u64)
+        .filter(|&i| {
+            live_move(&v, Level::Easy, &mut ChaCha20Rng::seed_from_u64(i))
+                .expect("a move")
+                .code
+                == best
+        })
+        .count();
+    assert!(
+        (152..=248).contains(&hits),
+        "best played {hits} times in 400"
+    );
+}

@@ -85,3 +85,21 @@ fn classes_follow_regret_in_tenths() {
     assert_eq!(MoveClass::of(80), MoveClass::Loose);
     assert_eq!(MoveClass::of(81), MoveClass::Blunder);
 }
+
+#[test]
+fn regret_is_the_distance_below_the_engines_pick() {
+    // A position where the best equity is not zero, so a sign slip cannot hide.
+    let r = (0..100)
+        .map(|seed| {
+            let s = GameState::new(seed);
+            assess(&View::for_seat(&s, s.to_move()))
+        })
+        .find(|r| r.options.first().is_some_and(|o| o.equity != 0) && r.options.len() > 3)
+        .expect("a seed with options");
+    let best = r.options[0].equity;
+    for o in &r.options {
+        assert_eq!(o.regret, best - o.equity, "{}", o.code);
+        assert!(o.regret >= 0);
+        assert_eq!(o.quality, MoveClass::of(o.regret));
+    }
+}

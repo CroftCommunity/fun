@@ -22,7 +22,7 @@ once and every game reuses it. Since 2026-08-30 every game page is the **game fr
 meter row, the stage the game renders into, and a dock of at most five verbs — four fixed-height bands
 around the board, so nothing above it moves while you play. Every game is on it (the migration
 landed 2026-08-30, one game per phase); ⤢ in the shelf bar is the real Fullscreen API where the
-browser has one, and says so where it does not (iOS Safari). Shelf order: **solitaire → trio tumble → bubble → wyrdle → 2048 → drop 4 → align → blockdoku → loose ends → mahjong → cribbage** (cribbage shipped 2026-08-29, against the engine).
+browser has one, and says so where it does not (iOS Safari). Shelf order: **solitaire → trio tumble → bubble → wyrdle → 2048 → drop 4 → align → blockdoku → loose ends → mahjong → cribbage → chess → wordtree** (cribbage shipped 2026-08-29, chess 2026-08-30, WordTree 2026-12-28, each against the engine).
 
 ## Layout
 
@@ -365,6 +365,26 @@ piece — went through the port untruncated.
 
 Plan: `plans/2026-08-30-plan-chess-vs-engine.md`. Rules: `crates/chess-core/RULES.md`.
 Backlog: `TODO/chess.md`.
+
+## WordTree (playable — a crossword tile game, and the second hidden-information game)
+
+`/wordtree/` is a crossword tile game on a 13 by 13 grove against the shelf's engine.
+Tap a tile in your rack and the squares it may go on glow; tap one to place it, and
+the line under the board previews the words you are making and their score, or names
+the word that is not in the dictionary. Play, swap or pass; the engine replies from
+its own view. Highest score when the tiles run out wins, and the record re-verifies.
+
+Its numbers are its own, worked out rather than borrowed: the 80 tiles' counts and
+values come from letter frequency in its dictionary (ENABLE, public domain, with
+ENABLE's own offensive-word lists applied), and the board, the tile budget and the
+seven-tile bonus were tuned by self-play against stated criteria and then frozen. The
+engine weighs a play's score plus a learned value of the tiles it keeps; it beats a
+score-only player 56% of the time over 800 games, and a test-only player that can see
+its next draws beats it 55%, which is how the shelf knows the honest one cannot. Easy
+and Medium play only everyday words.
+
+Plan: `plans/2026-12-27-plan-wordtree.md`. Rules: `crates/wordtree-core/RULES.md`.
+Lexicon provenance: `games/wordtree/PROVENANCE.md`.
 
 ## Align (playable — falling-block stacker)
 

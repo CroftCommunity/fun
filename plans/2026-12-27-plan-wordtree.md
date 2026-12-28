@@ -314,16 +314,16 @@ and **freeze them**. Only now record the golden replay corpus in
 native == wasm is checked. The leave table is regenerated against the frozen board in the same
 commit.
 
-**Phase 6: mutation audit.** `cargo mutants --in-place` on core and solver (commit first); triage
+**Phase 6: mutation audit. DONE 2026-12-28.** `cargo mutants --in-place` on core and solver (commit first); triage
 every survivor as equivalent or a real gap, recorded here.
 
 ### Part C: ship it
 
-**Phase 7: `wordtree-wasm` + typed wrapper.** Raw C-ABI + serde-JSON, never panics, `view_json` only
+**Phase 7: `wordtree-wasm` + typed wrapper. DONE 2026-12-28.** Raw C-ABI + serde-JSON, never panics, `view_json` only
 (leak test: no engine tile in it), `staging_json` for the glow, `preview_json` for live scoring and
 word underlines, `live_move`, `tutor_json`.
 
-**Phase 8: playable `/wordtree/`.** Game frame spec (§4c) with registry `pitch` and a `setup`
+**Phase 8: playable `/wordtree/`. DONE 2026-12-28.** Game frame spec (§4c) with registry `pitch` and a `setup`
 factory; the board-top stability spec (`tests/helpers/board-top.ts`) written and run red first.
 Tap tile then tap square, keyboard entry with a direction toggle, live preview, engine seat with a
 thinking beat and a ring on its tiles, `snapshot()`/`resume()`, result screen with verify (and the
@@ -334,7 +334,7 @@ three `feature_wordtree_*` names go to croft-stack's receiver list first, then
 `npm run usage:list`, `services.play` `began`/`resumed`/`ended`, and a row in
 `tests/usage-play.spec.ts`. Wiring test through the entry point; axe clean in both themes.
 
-**Phase 9: how to play + guide shots**, then **Phase 10: device pass**, then **Phase 11: docs,
+**Phase 9: how to play + guide shots** (DONE 2026-12-28), then **Phase 10: device pass** (OWED: see its record), then **Phase 11: docs,
 CHANGELOG, `BUILDING-GAMES.md` §10 gains the second hidden-information example, gate, land.**
 
 ## Decisions (owner, 2026-12-27: "go with the defaults")
@@ -593,4 +593,84 @@ before acting on it.
   buffer (moves are UTF-8 codes, one per line); `check.mjs` discovers the directory and fails on an
   empty one; `run.sh` passes it. **All six: wasm == native.** Seen to fail: one corrupted hash turned
   both the native test and the cross-build check red.
+
+### Phases 7 to 9 execution, 2026-12-28
+
+- **The binding** (`crates/wordtree-wasm`, 9 Rust tests) holds one game and writes only the
+  human's view; a test asserts the view JSON has no bag field and no engine rack mid-game. Text
+  crosses through an 8 KiB input buffer. `live_move` first returned a status code with no way for
+  the page to read the code it wrote; it returns the buffer pointer now, like every other text
+  export. `staged_code` was added so the tutor can judge a play before it is made. The module is
+  834 KB (445 KB gzipped), the shelf's largest; the 466 KB dictionary is most of it.
+- **The page** follows §4c: two seats (You, The Engine), Hint (I'm done with hints off) and New
+  game as verbs, Difficulty as setup, the tutor as a preference (off by default). Play, Recall,
+  Swap and Pass stay on the board, as the moves that are the game. Every square is a button with a
+  spoken label and a text mark (2L 3L 2W 3W), so colour is never the only signal.
+- **What the first screenshots showed, and the fixes.** (1) The glow lit almost every empty square
+  once tiles were down: `next_squares` enforced one line but nothing about reach. It now offers a
+  square only if the play can still be finished within the rack, and takes the rack's size; a
+  property test stages every generated play (over 1,000) to show the glow never hides a legal one,
+  and a boundary test pins the seventh tile, which the property test missed (a hand-applied
+  off-by-one survived it). (2) A third meter (tiles in the bag) crowded the seats until the name
+  and score overlapped; the count moved to The Engine's sub-line. (3) The status line was coloured
+  for a dark ground the frame does not paint. (4) The engine's move was narrated twice.
+- **A refusal had nowhere to show.** With tiles still staged, the live preview always won the
+  status line, so the core's reason for refusing Play never appeared. A refusal line now shows until
+  the staged tiles change. Found by the browser spec on its first run.
+- **Art** is original: an SVG tree whose canopy is tiles spelling WORDTREE (with the frozen values),
+  rendered to JPEG by Playwright. **Tokens** clear AA in every skin; the legal-square ring first
+  failed 3:1 on the Crown's amber (2.46) and was darkened.
+- **Usage counts.** The three names reach the receiver by croft-stack#91. Its converge is an
+  Ansible run against the production host, which this session cannot reach, so fun ships first.
+  Checked in the receiver's code that this is safe: `judge.rs` drops undeclared names one by one
+  and keeps the rest of the report, so only WordTree's counts are lost until the converge.
+- **Browser spec** (`tests/wordtree.spec.ts`, 11 tests) runs green on Chromium locally. Locally the
+  repo's pinned Playwright (1.61.1, build 1228) has no browser, so the runs used the container's
+  Chromium 1243 through a scratch config. Two existing How-to tests fail there and are not
+  regressions: that Chromium defers off-screen images, and the test does not scroll (checked: every
+  image loads once scrolled into view). Mobile WebKit is CI's.
+
+### Phase 10: the device pass, OWED
+
+Not done: this session has no phone. What to look at on one: the 13-across board at about 27px a
+square (above WCAG 2.2's 24px floor, below the shelf's 44px habit), the Acorn letter picker, and
+whether Easy is beatable by a new player. Filed in `TODO/wordtree.md`.
+
+### Phase 6 execution: the mutation audit, 2026-12-28
+
+`cargo mutants --package wordtree-core --package wordtree-solver -j 2 --timeout 300` on commit
+`f686653`, in a detached worktree with no `node_modules` (so the scratch-copy failure CLAUDE.md
+records did not arise and `--in-place` was not needed). **835 mutants: 645 caught, 11 timed out
+(infinite loops, which count as detected), 81 unviable, 98 missed** (39 core, 59 solver). Each
+survivor was triaged; the ones called real were closed with a test seen to kill a hand-applied copy
+of the mutant (debug build, as the audit runs).
+
+**Real gaps, closed:**
+
+- `Board::to_rows` never round-tripped an Acorn (mutant: the uppercase guard set to false).
+- Notation's length caps were only ever tested where another rule refused first: an eight-letter
+  play on open board and an eight-tile exchange, plus a coordinate of 0 decoding at all.
+- The tile floor loop was never exercised past one pass: a case where a letter falls under one
+  tile only after the weightless letters are floored (single-pass would give it none), and the
+  all-weightless fallback.
+- The move generator's brute-force comparison runs in release only and its one debug sibling was
+  too small: left-part and cross-check survivors lived in debug. The debug check now compares
+  four-tile and Acorn racks over ten mid-game boards (6 s).
+- `Level::from_code` had no test caller; the endgame cost of tiles kept was untested (only going
+  out was); the vocabulary cap's boundary; the sloppiness draw (a 1%-sloppy mutant passed a
+  "varies at least once" test by luck; it is now a 400-seed frequency band around the expected
+  0.5); the tutor's regret sign, hidden because its test position's best equity was exactly 0.
+
+**Equivalent or backstopped** (recorded so a later audit does not chase them): `|` vs `^` on
+disjoint bit fields in the DAWG edge; `number()`'s guards, which the strict parse and the
+canonical re-encode already enforce; off-board guards that `tile()` repeats; the DAWG magic having
+bit 6 set (so a header-only dictionary passes either way); a child node's `terminal` field unused in
+enumeration; overflow branches no real weight or edge count reaches (`MAX_CHILD`, the `u128`
+overflow in `value_for`); `round` boundaries that need an irrational ratio to be exact; a left-part
+limit one larger than useful (left parts that leave no tile for the anchor record nothing); the
+cross-checks, whose bugs `evaluate` filters (they cost time, not correctness).
+
+**Release-only by design:** the 20 deleted minus signs in the shipped leave table survive the debug
+build, where the 400-game re-fit is skipped; the release gate's re-fit test kills them (checked by
+hand on one).
 

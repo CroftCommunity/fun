@@ -125,6 +125,19 @@ fn from_rows_places_letters_and_acorns() {
     assert!(Board::new(plain_layout()).is_empty());
 }
 
+#[test]
+fn rows_round_trip_with_their_acorns() {
+    let mut rows = vec![".".repeat(SIZE); SIZE];
+    rows[6].replace_range(4..8, "trEe");
+    rows[0].replace_range(12..13, "Z");
+    let board = Board::from_rows(plain_layout(), &rows).expect("valid");
+    assert_eq!(
+        board.to_rows(),
+        rows,
+        "an Acorn reads back as the uppercase letter it stands for"
+    );
+}
+
 // ---- staging: where the next tile may go ---------------------------------
 
 fn glow(board: &Board, staged: &[(u8, u8)]) -> Vec<(u8, u8)> {

@@ -796,6 +796,30 @@ to **not** implement `Adversary` rather than to bend it (landed 2026-08-29,
   the core; automatic counting submits the exact claim, manual counting submits
   the player's, and the record is the same shape either way.
 
+**The second hidden-information game: WordTree** (`src/games/wordtree/`,
+`crates/wordtree-*`, landed 2026-12-28, `plans/2026-12-27-plan-wordtree.md`). It took
+the cribbage block above whole (a per-seat `View`, a solver whose source is pinned to
+never name `GameState`, a binding with no state export, a peek rig) and copied rather
+than extracted it: what the two share is three test shapes, not code. Four things it
+added that a third such game should know:
+
+- **A move is text, so the record carries a canonical spelling.** A play is
+  variable-length (`6,4,a:trEe`), so `Game::Move` is a `String`, `decode` refuses every
+  spelling but one (it re-encodes and compares), and xbuild got a UTF-8 text buffer.
+- **The rules depend on data that can change.** A word game's record means something
+  only under its word list, so the envelope version *is* the lexicon version, pinned
+  with the list's SHA-256 by a test, and verify says "an earlier dictionary" rather
+  than "does not verify". Wyrdle has the same exposure unaddressed (`TODO/README.md`).
+- **Strength is learned, then measured.** The leave values are fitted from self-play
+  by a pure `fit` in `src/` over observations gathered in `tests/` (the only place
+  allowed to hold the full state), and the gate pins two shares: Expert over a
+  score-only player, and a peeking Expert over the honest one. A peek check needs
+  enough games to tell its margin from a coin flip: at 300 it could not; at 600 it can.
+- **The glow is a reachability rule, not just a line rule.** With a 13-wide board, "same
+  row or column" offers nearly every square; the core offers a square only if the play
+  can still be finished from it within the rack, and a property test stages every
+  generated play to prove the glow never hides a legal one.
+
 What is the same, and what is new:
 
 - **Rules as code — the `Adversary` trait** (`crates/adversary-core`): `initial`
@@ -1025,7 +1049,7 @@ stored).
 See §10's "Recipe — adding an AI opponent to a new adversarial game" for what
 reuses vs what is new.
 
-**For a hidden-information game** (cribbage is the reference) the items above that
+**For a hidden-information game** (cribbage is the reference; WordTree the second) the items above that
 name `Adversary`, `select_in_band`, the `GameOracle` rig and `baselines.test.ts` do
 **not** apply; what replaces them is the "Variation — hidden information" block:
 a `View` type, a solver whose public surface takes only a `View` (source-pinned),

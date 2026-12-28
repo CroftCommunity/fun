@@ -49,6 +49,10 @@ files are the running, checkbox-level worklist.
   engine, and a Rust rig with a peek check instead. Open: the LLM-as-player
   trial, match play, P2P.
 - blockdoku, looseends — shipped; no open backlog file yet. color-sort: `color-sort.md`.
+- [wordtree.md](wordtree.md) — **adversarial, hidden information** (the second after cribbage;
+  shipped 2026-12-28): a crossword tile game against the engine, with its own board, tile numbers
+  and name, on ENABLE (public domain). Follow-ups: the receiver converge, phone square size,
+  typed entry, daily solo mode, an exact endgame.
 - [chess.md](chess.md) — **adversarial** (the sixth versus game, the fifth on the
   shared stack); shipped 2026-08-30. Build-fresh rules verified by perft, a
   heuristic Oracle with quiescence whose `exact` is checkers' proof-of-terminal,
@@ -64,10 +68,6 @@ files are the running, checkbox-level worklist.
   §9). [supertuxkart.md](supertuxkart.md) is the one under review (below).
 
 ## In flight / not yet moved
-
-- [wordtree.md](wordtree.md) — **adversarial, hidden information** (the second after cribbage): a
-  crossword tile game against the engine, with its own board, tile numbers and name, on ENABLE
-  (public domain). Phase 0b done 2026-12-27; plan `plans/2026-12-27-plan-wordtree.md`.
 
 - [emojiwars.md](emojiwars.md) — **the first Tier-3 game** (`docs/BUILDING-GAMES.md` §11), still
   living in `CroftCommunity/levelforge`. Decided to move into `fun`; **nothing moved yet**. Blocked

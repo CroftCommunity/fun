@@ -156,3 +156,24 @@ fn a_letter_below_one_tiles_share_gets_exactly_one() {
     // The 24 letters at the floor leave 6 for a and e, split by weight (41 vs 40).
     assert_eq!((t[letter('a')].count, t[letter('e')].count), (3, 3));
 }
+
+#[test]
+fn a_letter_can_fall_under_one_tile_on_a_second_pass() {
+    // a weighs 40 and b 2. On the first pass b's share of 30 tiles is over one, but
+    // once the 24 weightless letters take their one tile each, only 6 are left to
+    // share and b's share is under one: it must still get exactly one tile, which
+    // a single pass would not give it (it would round to none).
+    let lexicon = "aa\n".repeat(20) + "bb\n";
+    let t = tiles::derive(&lexicon, "", 30).expect("derivable");
+    assert_eq!((t[letter('a')].count, t[letter('b')].count), (5, 1));
+    assert!(t.iter().all(|s| s.count >= 1));
+    assert_eq!(t.iter().map(|s| u32::from(s.count)).sum::<u32>(), 30);
+}
+
+#[test]
+fn with_no_weight_at_all_every_letter_gets_one_and_the_spare_goes_by_the_alphabet() {
+    let t = tiles::derive("", "", 30).expect("derivable");
+    let counts: Vec<u8> = t.iter().map(|s| s.count).collect();
+    assert_eq!(&counts[..5], &[2, 2, 2, 2, 1]);
+    assert_eq!(counts.iter().map(|&c| u32::from(c)).sum::<u32>(), 30);
+}
