@@ -1,10 +1,9 @@
 # WordTree: a crossword tile game vs the engine
 
-**Status:** IN PROGRESS. Phases 0a to 5 done 2026-12-27: the study, the lexicon, the dictionary,
-the board, tiles and scoring, the game, the move generator, and the engine (learned leave, levels,
-tutor, self-play rig); the board, tile counts and Full Bloom are **frozen** and the golden replay
-corpus is enrolled in xbuild. Parts A and B are done except the mutation audit (Phase 6). Passes 1
-to 3 in the Review Log. Owner took every default in O1 to O6 (2026-12-27: "go with the defaults").
+**Status:** SHIPPED 2026-12-28 by PR #107: phases 0a to 9 and 11 done (the study, the lexicon, the
+core, the engine, the mutation audit, the binding, `/wordtree/`, its guide, the docs). **Owed:**
+Phase 10, the device pass (no phone in this session), and the usage receiver's converge
+(croft-stack#91). Passes 1 to 3 in the Review Log; the owner took every default in O1 to O6.
 
 **Owner ask (2026-12-27):** "build a scrabble clone but once all branding and IP has to be
 distinct, let's call it WordTree", studying two references, then "build it to match the fun
