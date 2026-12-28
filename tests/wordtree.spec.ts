@@ -68,8 +68,15 @@ test("the board, the rack and the seats render", { tag: "@smoke" }, async ({ pag
   await waitHumanOrOver(page);
   await expect(page.locator(".wt-cell")).toHaveCount(169);
   await expect(page.locator(".wt-rack-tile")).toHaveCount(7);
-  // Every premium square says what it does in text, not only in colour.
+  // Every premium square says what it does in text, not only in colour: on the
+  // board itself, or (where squares are under 21px and the marks are hidden as
+  // unreadable, as on WebKit's iPhone 13 profile) in the zoomed board.
+  if (await page.locator(".wt-board.wt-tiny").count()) {
+    await expect(page.locator(".wt-cell.wt-crown .wt-mark").first()).toBeHidden();
+    await page.locator(".wt-zoom").click();
+  }
   await expect(page.locator(".wt-cell.wt-crown .wt-mark", { hasText: "3W" }).first()).toBeVisible();
+  await expect(page.locator(".wt-cell.wt-crown").first()).toHaveAttribute("aria-label", /Crown: triples the word/);
   await expect(page.locator(".wt-cell.wt-seed")).toHaveCount(1);
   await expect(page.locator('.gf-seat[data-meter="you"]')).toContainText(/you/i);
   await expect(page.locator('.gf-seat[data-meter="engine"]')).toContainText(/the engine/i);
