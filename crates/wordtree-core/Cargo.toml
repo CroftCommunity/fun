@@ -1,0 +1,22 @@
+[package]
+name = "wordtree-core"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Deterministic, headless rules engine for WordTree, a crossword tile game. Embedded public-domain lexicon (ENABLE2K, expurgated) as a minimal DAWG, board, tiles, scoring, state hash. No floats on the hashed path, so native == wasm. No network."
+
+[dependencies]
+thiserror.workspace = true
+serde.workspace = true
+sha2.workspace = true
+hex.workspace = true
+rand.workspace = true
+rand_chacha.workspace = true
+pond-outcome.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

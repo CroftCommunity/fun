@@ -49,6 +49,10 @@ files are the running, checkbox-level worklist.
   engine, and a Rust rig with a peek check instead. Open: the LLM-as-player
   trial, match play, P2P.
 - blockdoku, looseends — shipped; no open backlog file yet. color-sort: `color-sort.md`.
+- [wordtree.md](wordtree.md) — **adversarial, hidden information** (the second after cribbage;
+  shipped 2026-12-28): a crossword tile game against the engine, with its own board, tile numbers
+  and name, on ENABLE (public domain). Follow-ups: the receiver converge, phone square size,
+  typed entry, daily solo mode, an exact endgame.
 - [chess.md](chess.md) — **adversarial** (the sixth versus game, the fifth on the
   shared stack); shipped 2026-08-30. Build-fresh rules verified by perft, a
   heuristic Oracle with quiescence whose `exact` is checkers' proof-of-terminal,
@@ -133,6 +137,12 @@ field:
    (and the Emscripten + runtime-untar class is discouraged, `docs/BUILDING-GAMES.md`).
 
 ## Cross-game open threads (span more than one game)
+
+- [ ] **A word game's record silently depends on its word list.** Wyrdle replays a non-word
+  as a no-op (`crates/wyrdle-core/src/game.rs:168-176`), so changing `allowed.txt` would make old
+  `?r=` shares fail verification as if tampered. WordTree pairs its lexicon digest with
+  `Game::VERSION` and says "recorded under an earlier dictionary" instead
+  (`plans/2026-12-27-plan-wordtree.md`); Wyrdle could adopt the same. Found 2026-12-27.
 
 - [x] **Every game page's `<title>` is a slug, not a name.** Closed 2026-08-30 (plan
   `2026-08-30-plan-game-frame.md` Phase 2b): `tools/registry-titles.mjs` reads

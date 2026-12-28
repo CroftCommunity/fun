@@ -154,6 +154,18 @@ const PAIRS: ReadonlyArray<readonly [string, string, number]> = [
   ["fur-b", "fur-board", 3],
   ["fur-landing", "fur-well", 3],
   ["fur-legal", "fur-well", 3],
+  ["wt-mark-ink", "wt-square", 4.5],
+  ["wt-mark-ink", "wt-leaf", 4.5],
+  ["wt-mark-ink", "wt-blossom", 4.5],
+  ["wt-mark-ink", "wt-branch", 4.5],
+  ["wt-mark-ink", "wt-crown", 4.5],
+  ["wt-mark-ink", "wt-seed", 4.5],
+  ["wt-tile-ink", "wt-tile", 4.5],
+  ["wt-legal", "wt-crown", 3],
+  ["wt-legal", "wt-square", 3],
+  ["wt-staged", "wt-tile", 3],
+  ["wt-last", "wt-tile", 3],
+  ["wt-board", "wt-square", 3],
   // Mahjong: glyphs on the ivory face. Numerals and characters take the text
   // floor; the coloured dots/sticks are large marks and take the UI floor.
   ["mj-ink", "mj-face", 4.5],

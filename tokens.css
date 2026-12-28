@@ -176,6 +176,23 @@
   --crib-legal: #1f8f6b;      /* a card you may play: ring (3.4:1 on card) */
   --crib-selected: #b8860b;   /* a selected throw: ring     (3.3:1 on card) */
   --crib-back: #2c4c8a;       /* a card back                             */
+  /* WordTree: a grove. Squares are parchment; the premiums are a leaf, a
+     blossom, bark and a crown, each with a text mark (2L 3L 2W 3W), so the
+     hue is never the only signal. Tiles are light wood, like cards. */
+  --wt-ground: #203a2b;       /* the stage around the board            */
+  --wt-board: #5a4630;        /* the grid between squares (6.9:1 on square) */
+  --wt-square: #ebe2c8;       /* a plain square                        */
+  --wt-leaf: #b7d99c;         /* Leaf, letter x2                       */
+  --wt-blossom: #f1bccb;      /* Blossom, letter x3                    */
+  --wt-branch: #d8b778;       /* Branch, word x2                       */
+  --wt-crown: #e8a253;        /* Crown, word x3                        */
+  --wt-seed: #f2e29a;         /* the Seed                              */
+  --wt-mark-ink: #2b2417;     /* square marks (7.1:1 on crown, the least) */
+  --wt-tile: #f6e7c1;         /* a tile face                           */
+  --wt-tile-ink: #2b1d0e;     /* letters and values on a tile (13.3:1) */
+  --wt-legal: #0b4a2e;        /* where a tile may go: dashed ring (4.8:1 on crown) */
+  --wt-staged: #2f6f4a;       /* a tile placed this turn: ring (4.9:1 on tile) */
+  --wt-last: #9a2412;         /* the engine's last tiles: ring (6.5:1 on tile) */
 
   /* Blockdoku board lines (graphical, not text): a thin cell grid and a heavier
      3×3-box divider that also frames the board, so the nine sub-squares read at a
@@ -344,6 +361,8 @@
   --crib-legal: #7fe3cd;      /* a card you may play: ring (7.8:1 on card) */
   --crib-selected: #ffd76a;   /* a selected throw: ring    (10.4:1 on card) */
   --crib-back: #3a5f9e;       /* a card back                             */
+  /* WordTree at night: the grove darkens around a board that stays lit. */
+  --wt-ground: #122219;
 
   /* Blockdoku board lines, re-tuned for dark: a subtle grid and a light-moss
      box divider that pops on the near-black cells. */

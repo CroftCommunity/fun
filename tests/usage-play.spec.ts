@@ -245,6 +245,22 @@ const ROWS: Readonly<Record<string, Row>> = {
       await page.waitForTimeout(20);
     }),
   },
+  wordtree: {
+    link: "/wordtree/?seed=7&fast=1",
+    toTheEnd: versus(
+      "__wordtree",
+      async (page) => {
+        await page.evaluate(async () => {
+          const h = window.__wordtree!;
+          if (h.busy() || h.game.view().toMove !== 1) return;
+          await h.submit(h.game.liveMove("Expert") ?? "-");
+        });
+        await page.waitForTimeout(20);
+      },
+      "view().result",
+      ".wt-rack-tile, .wt-pass",
+    ),
+  },
 };
 
 test("every shipped game has a row, and every row a game", () => {

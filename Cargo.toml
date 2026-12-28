@@ -26,6 +26,9 @@ members = [
     "crates/color-sort-solver",
     "crates/color-sort-wasm",
     "crates/wyrdle-core",
+    "crates/wordtree-core",
+    "crates/wordtree-solver",
+    "crates/wordtree-wasm",
     "crates/twenty48-core",
     "crates/twenty48-wasm",
     "crates/wyrdle-wasm",
@@ -108,6 +111,7 @@ orchard-core = { path = "crates/orchard-core" }
 checkers-core = { path = "crates/checkers-core" }
 adversary-solver = { path = "crates/adversary-solver" }
 checkers-solver = { path = "crates/checkers-solver" }
+wordtree-core = { path = "crates/wordtree-core" }
 
 # Lint policy for crates that opt in with `[lints] workspace = true`.
 #

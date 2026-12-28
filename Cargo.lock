@@ -834,6 +834,42 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
+name = "wordtree-core"
+version = "0.0.0"
+dependencies = [
+ "hex",
+ "pond-outcome",
+ "rand",
+ "rand_chacha",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+]
+
+[[package]]
+name = "wordtree-solver"
+version = "0.0.0"
+dependencies = [
+ "rand",
+ "rand_chacha",
+ "serde_json",
+ "wordtree-core",
+]
+
+[[package]]
+name = "wordtree-wasm"
+version = "0.0.0"
+dependencies = [
+ "pond-outcome",
+ "rand_chacha",
+ "serde",
+ "serde_json",
+ "wordtree-core",
+ "wordtree-solver",
+]
+
+[[package]]
 name = "wyrdle-core"
 version = "0.0.0"
 dependencies = [
@@ -869,6 +905,7 @@ dependencies = [
  "orchard-core",
  "pond-outcome",
  "solitaire-core",
+ "wordtree-core",
 ]
 
 [[package]]

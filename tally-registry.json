@@ -291,6 +291,21 @@
       "expires": "2027-12-31",
       "disclosure": "That a game of Chess was played to its end (not whether it was won, or the score)"
     },
+    "feature_wordtree_opened": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That WordTree was opened"
+    },
+    "feature_wordtree_started": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a new game of WordTree was started"
+    },
+    "feature_wordtree_finished": {
+      "type": "feature",
+      "expires": "2027-12-31",
+      "disclosure": "That a game of WordTree was played to its end (not whether it was won, or the score)"
+    },
     "time_load": {
       "type": "timing",
       "expires": "2027-12-31",

@@ -17,7 +17,7 @@ describe("what the shelf counts", () => {
     // The games by name, not derived: this is the list the receiver has to hold.
     const games = [
       "solitaire", "trio_tumble", "bubble", "wyrdle", "2048", "drop4", "othello", "checkers", "dots",
-      "furrow", "align", "blockdoku", "looseends", "mahjong", "color_sort", "orchard_drop", "cribbage", "chess",
+      "furrow", "align", "blockdoku", "looseends", "mahjong", "color_sort", "orchard_drop", "cribbage", "chess", "wordtree",
     ];
     expect(new Set(namesOf("feature"))).toEqual(
       new Set(games.flatMap((g) => [`feature_${g}_opened`, `feature_${g}_started`, `feature_${g}_finished`])),
@@ -32,11 +32,11 @@ describe("what the shelf counts", () => {
     expect(gameCounter("no-such-game", "started")).toBeNull();
   });
 
-  it("comes to 113 names on the wire, and a receiver will load it", () => {
-    // 3 pages + 18 games x 3 + 3 timings x 7 + 17 places + 5 browsers + 4 engines + 6 systems + 3 devices
+  it("comes to 116 names on the wire, and a receiver will load it", () => {
+    // 3 pages + 19 games x 3 + 3 timings x 7 + 17 places + 5 browsers + 4 engines + 6 systems + 3 devices
     const wire = expandRegistry(REGISTRY);
-    expect(wire.size).toBe(3 + 18 * 3 + 3 * 7 + 17 + 5 + 4 + 6 + 3);
-    expect(wire.size).toBe(113);
+    expect(wire.size).toBe(3 + 19 * 3 + 3 * 7 + 17 + 5 + 4 + 6 + 3);
+    expect(wire.size).toBe(116);
     expect(registryProblem(REGISTRY)).toBeNull();
     for (const name of wire.keys()) {
       expect(name).toMatch(NAME_RE);
@@ -75,7 +75,7 @@ describe("what the shelf counts", () => {
 
   it("follows the game list: one more game is three more names", () => {
     const more = usageRegistry([...SHIPPED, { id: "new-game", title: "New Game" }]);
-    expect(expandRegistry(more).size).toBe(116);
+    expect(expandRegistry(more).size).toBe(119);
     expect(Object.keys(more.metrics)).toContain("feature_new_game_started");
     expect(more).not.toEqual(JSON.parse(readFileSync("tally-registry.json", "utf8")));
   });

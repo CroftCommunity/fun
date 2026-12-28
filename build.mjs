@@ -172,6 +172,9 @@ else missingArtifact("note: furrow.wasm not built yet — run `npm run build:was
 const crwasm = join(root, "target/wasm32-unknown-unknown/release/cribbage_wasm.wasm");
 if (await exists(crwasm)) await cp(crwasm, join(dist, "cribbage.wasm"));
 else missingArtifact("note: cribbage.wasm not built yet — run `npm run build:wasm` (cribbage needs it)");
+const wtwasm = join(root, "target/wasm32-unknown-unknown/release/wordtree_wasm.wasm");
+if (await exists(wtwasm)) await cp(wtwasm, join(dist, "wordtree.wasm"));
+else missingArtifact("note: wordtree.wasm not built yet — run `npm run build:wasm` (wordtree needs it)");
 const ckwasm = join(root, "target/wasm32-unknown-unknown/release/checkers_wasm.wasm");
 if (await exists(ckwasm)) await cp(ckwasm, join(dist, "checkers.wasm"));
 else missingArtifact("note: checkers.wasm not built yet — run `npm run build:wasm` (checkers needs it)");

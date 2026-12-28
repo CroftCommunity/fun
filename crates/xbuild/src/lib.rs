@@ -23,6 +23,7 @@ use looseends_core::{state_hash as looseends_state_hash, Origin as LooseOrigin};
 use mahjong_core::vectors as mahjong_vectors;
 use orchard_core::vectors as orchard_vectors;
 use solitaire_core::{state_hash, GameState, Move};
+use wordtree_core::{hash::state_hash as wordtree_state_hash, outcome::replay as wordtree_replay};
 
 /// Length in bytes of the hex hash the buffer holds.
 #[no_mangle]
@@ -201,6 +202,45 @@ pub extern "C" fn chess_in_ptr() -> *const u16 {
 pub extern "C" fn chess_in_cap() -> u32 {
     CHESS_IN_CAP as u32
 }
+
+/// The `state_hash` of a WordTree game: the move codes in [`WORDTREE_IN`] as
+/// UTF-8, one per line, replayed from `seed` (vectors `wordtree-core/vectors/*.json`).
+///
+/// The first enrolled core whose move code is text (`6,4,a:trEe`, `x:aeq?`, `-`),
+/// so it has its own byte buffer of text rather than one byte per move. Replay is
+/// the core's own, which skips any code the position refuses; a line that is not
+/// UTF-8 becomes an empty code, which every target refuses the same way.
+#[no_mangle]
+pub extern "C" fn wordtree_replay_hash(seed_lo: u32, seed_hi: u32, len: u32) -> *const u8 {
+    let seed = (u64::from(seed_hi) << 32) | u64::from(seed_lo);
+    let n = (len as usize).min(WORDTREE_IN_CAP);
+    // SAFETY: single-threaded wasm; the host fills WORDTREE_IN before this call
+    // and does not touch it during. Raw pointers avoid the `static_mut_refs` lint.
+    let bytes: [u8; WORDTREE_IN_CAP] = unsafe { *core::ptr::addr_of!(WORDTREE_IN) };
+    let text = core::str::from_utf8(&bytes[..n]).unwrap_or("");
+    let moves: Vec<String> = if text.is_empty() {
+        Vec::new()
+    } else {
+        text.split('\n').map(str::to_owned).collect()
+    };
+    write_hash(&wordtree_state_hash(&wordtree_replay(seed, &moves)))
+}
+
+/// Pointer to the WordTree text input buffer.
+#[no_mangle]
+pub extern "C" fn wordtree_in_ptr() -> *const u8 {
+    core::ptr::addr_of!(WORDTREE_IN).cast::<u8>()
+}
+
+/// Capacity of the WordTree text input buffer, in bytes. 4096: a full game is
+/// about 25 codes of at most 15 bytes each.
+#[no_mangle]
+pub extern "C" fn wordtree_in_cap() -> u32 {
+    WORDTREE_IN_CAP as u32
+}
+
+const WORDTREE_IN_CAP: usize = 4096;
+static mut WORDTREE_IN: [u8; WORDTREE_IN_CAP] = [0; WORDTREE_IN_CAP];
 
 const CHESS_IN_CAP: usize = 512;
 static mut CHESS_IN: [u16; CHESS_IN_CAP] = [0; CHESS_IN_CAP];
