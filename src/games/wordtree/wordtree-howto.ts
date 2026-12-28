@@ -52,6 +52,25 @@ export const WORDTREE_GUIDE: Guide = {
       ],
     },
     {
+      testid: "howto-zoom-keys",
+      title: "Small screens, and playing from the keyboard",
+      toc: "Zoom and keys",
+      blocks: [
+        {
+          kind: "prose",
+          text: "On a small phone the whole board is small. Tap Zoom (⊕) and the squares grow to full size; drag the board, or scroll it, to move around. Your newest tile stays in view. Tap Zoom again to see the whole board.",
+        },
+        {
+          kind: "steps",
+          items: [
+            "Tab to the square where your word starts (or click it), and type the word. The letters come off your rack; an Acorn stands in for a letter you do not have.",
+            "Press / to turn your word down instead of across.",
+            "Backspace takes the last letter back. Enter plays. Escape takes them all back.",
+          ],
+        },
+      ],
+    },
+    {
       testid: "howto-score",
       title: "Scoring",
       toc: "Scoring",

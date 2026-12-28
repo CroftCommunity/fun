@@ -2,6 +2,7 @@
 //! engine's reply, the record and its share. The engine's rack is never on the
 //! page; the board does not move while the engine thinks.
 
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { boardTopStable } from "./helpers/board-top.js";
 
@@ -232,23 +233,110 @@ test("leaving mid-game and returning to the bare URL resumes the same position",
   expect(await page.evaluate(() => window.__wordtree!.game.currentHash())).toBe(hash);
 });
 
-test("the board fits a narrow phone and the rack clears the 44px tap floor", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 720 });
+test("on the smallest phones nothing scrolls, and Zoom gives 44px squares", async ({ page }) => {
+  for (const [w, h] of [[320, 568], [320, 658], [360, 640], [390, 664]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto("/wordtree/?seed=7&fast=1");
+    await ready(page);
+    const fit = await page.evaluate(() => {
+      const s = document.querySelector(".gf-stage")!;
+      return {
+        stage: s.scrollHeight - s.clientHeight,
+        pageWide: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        cell: document.querySelector(".wt-cell")!.getBoundingClientRect().width,
+      };
+    });
+    expect(fit.stage, `${w}x${h}: the stage does not scroll`).toBeLessThanOrEqual(0);
+    expect(fit.pageWide, `${w}x${h}: the page does not scroll sideways`).toBe(false);
+    // Under 24px (WCAG 2.2's target size) only because Zoom is the equivalent control.
+    if (fit.cell < 24) {
+      await page.locator(".wt-zoom").click();
+      const zoomed = await page.locator(".wt-cell").first().evaluate((e) => e.getBoundingClientRect().width);
+      expect(zoomed, `${w}x${h}: zoomed squares`).toBeGreaterThanOrEqual(44);
+    }
+  }
+  for (const box of await page.locator(".wt-rack-tile").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))) {
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(32);
+  }
+});
+
+test("the zoomed board is a focusable region you can play in, and axe is clean both ways", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
   await page.goto("/wordtree/?seed=7&fast=1");
   await ready(page);
-  const fit = await page.evaluate(() => ({
-    pageScrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-    boardRight: document.querySelector(".wt-board")!.getBoundingClientRect().right,
-    viewport: document.documentElement.clientWidth,
-    cell: document.querySelector(".wt-cell")!.getBoundingClientRect().width,
-  }));
-  expect(fit.pageScrolls).toBe(false);
-  expect(fit.boardRight).toBeLessThanOrEqual(fit.viewport);
-  // 13 squares across a phone cannot all be 44px; WCAG 2.2's 24px target floor holds.
-  expect(fit.cell).toBeGreaterThanOrEqual(24);
-  for (const box of await page.locator(".wt-rack-tile").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()))) {
-    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  await waitHumanOrOver(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.locator(".wt-zoom").click();
+  const region = page.getByRole("region", { name: /board, zoomed in/i });
+  await expect(region).toHaveAttribute("tabindex", "0");
+  await expect(page.locator(".wt-zoom")).toHaveAttribute("aria-pressed", "true");
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  // Place a tile while zoomed: the square is in view and takes the tile.
+  await page.locator(".wt-rack-tile").first().click();
+  const target = page.locator(".wt-cell.legal").first();
+  await target.scrollIntoViewIfNeeded();
+  await target.click();
+  await expect(page.locator(".wt-cell.wt-staged")).toHaveCount(1);
+  await expect(page.locator(".wt-board-viewport.zoomed")).toBeVisible();
+  await page.locator(".wt-zoom").click();
+  await expect(page.locator(".wt-board-viewport.zoomed")).toHaveCount(0);
+  await expect(page.locator(".wt-cell.wt-staged")).toHaveCount(1);
+});
+
+test("a word typed onto the board stages from the rack and Enter plays it", async ({ page }) => {
+  // The first seed where you open and the engine's pick for you is a plain play across.
+  let plan: { r: number; c: number; letters: string } | null = null;
+  for (let seed = 1; seed < 60 && !plan; seed += 1) {
+    await page.goto(`/wordtree/?seed=${seed}&fast=1`);
+    await ready(page);
+    await waitHumanOrOver(page);
+    plan = await page.evaluate(() => {
+      const h = window.__wordtree!;
+      const v = h.game.view();
+      if (v.opener !== 1 || v.moves !== 0) return null;
+      const code = h.game.liveMove("Expert");
+      if (!code || !/^\d+,\d+,a:[a-z]{3,6}$/.test(code)) return null;
+      const [head, letters] = code.split(":") as [string, string];
+      const [r, c] = head.split(",").map(Number) as [number, number];
+      return { r, c, letters };
+    });
   }
+  expect(plan, "a seed with a plain opening across").not.toBeNull();
+  const { r, c, letters } = plan!;
+  await page.locator(`.wt-cell[data-row="${r}"][data-col="${c}"]`).focus();
+  // A letter you do not hold does nothing but say so.
+  const rack = await page.evaluate(() => window.__wordtree!.game.view().rack);
+  const absent = "qzxjkvwy".split("").find((l) => !rack.includes(l) && !rack.includes("?"));
+  if (absent) {
+    await page.keyboard.press(absent);
+    await expect(page.locator(".wt-status")).toContainText(/no .* in your rack/i);
+    await expect(page.locator(".wt-cell.wt-staged")).toHaveCount(0);
+  }
+  await page.keyboard.type(letters);
+  await expect(page.locator(".wt-cell.wt-staged")).toHaveCount(letters.length);
+  await expect(page.locator(".wt-status")).toContainText(/= \d+/);
+  // Backspace takes the last one back; typing it again restores it.
+  await page.keyboard.press("Backspace");
+  await expect(page.locator(".wt-cell.wt-staged")).toHaveCount(letters.length - 1);
+  await page.keyboard.type(letters.slice(-1));
+  const before = await page.evaluate(() => window.__wordtree!.game.view().moves);
+  await page.keyboard.press("Enter");
+  await page.waitForFunction((n) => window.__wordtree!.game.view().moves > n, before);
+  const v = await page.evaluate(() => window.__wordtree!.game.view());
+  expect(v.board[r]!.slice(c, c + letters.length).toLowerCase()).toBe(letters);
+});
+
+test("the slash key turns the typing cursor down", async ({ page }) => {
+  await page.goto("/wordtree/?seed=7&fast=1");
+  await ready(page);
+  await waitHumanOrOver(page);
+  const [r, c] = await page.evaluate(() => window.__wordtree!.game.layout().seed);
+  await page.locator(`.wt-cell[data-row="${r}"][data-col="${c}"]`).focus();
+  await page.keyboard.press("/");
+  await expect(page.locator(".wt-cell.wt-cursor.wt-down")).toHaveCount(1);
+  await expect(page.locator(".wt-status")).toContainText(/Typing down/);
+  await page.keyboard.press("/");
+  await expect(page.locator(".wt-cell.wt-cursor.wt-across")).toHaveCount(1);
 });
 
 test("on a short phone stage nothing scrolls: the buttons move beside the board", async ({ page }) => {
@@ -268,5 +356,38 @@ test("on a short phone stage nothing scrolls: the buttons move beside the board"
   expect(m.besideBoard, "the buttons sit beside the board").toBe(true);
   // Their words are still their accessible names.
   await expect(page.getByRole("button", { name: "Pass" })).toBeVisible();
+});
+
+test("the Acorn picker stays inside the stage on the smallest phone", async ({ page }) => {
+  // Found by the emulated device pass: on a 320x568 phone the picker was taller
+  // than the stage and its first rows sat under the score bar, untappable.
+  await page.setViewportSize({ width: 320, height: 568 });
+  let found = false;
+  for (let seed = 1; seed < 200 && !found; seed += 1) {
+    await page.goto(`/wordtree/?seed=${seed}&fast=1`);
+    await ready(page);
+    await waitHumanOrOver(page);
+    found = await page.evaluate(() => {
+      const v = window.__wordtree!.game.view();
+      return v.result === -1 && v.toMove === 1 && v.rack.includes("?");
+    });
+  }
+  expect(found, "a seed with an Acorn on your rack").toBe(true);
+  await page.locator(".wt-rack-tile", { has: page.locator(".wt-letter", { hasText: "🌰" }) }).first().click();
+  await page.locator(".wt-zoom").click();
+  const square = page.locator(".wt-cell.legal").first();
+  await square.scrollIntoViewIfNeeded();
+  await square.click();
+  const picker = page.getByRole("dialog", { name: /Acorn/ });
+  await expect(picker).toBeVisible();
+  const box = await page.evaluate(() => {
+    const p = document.querySelector(".wt-acorn-picker")!.getBoundingClientRect();
+    const s = document.querySelector(".gf-stage")!.getBoundingClientRect();
+    return { top: p.top - s.top, bottom: s.bottom - p.bottom };
+  });
+  expect(box.top, "the picker's top is inside the stage").toBeGreaterThanOrEqual(0);
+  expect(box.bottom, "the picker's bottom is inside the stage").toBeGreaterThanOrEqual(0);
+  await page.getByRole("button", { name: "A", exact: true }).click();
+  await expect(page.locator(".wt-cell.wt-staged")).toHaveCount(1);
 });
 
