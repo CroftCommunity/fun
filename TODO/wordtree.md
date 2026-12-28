@@ -26,7 +26,8 @@ Status: **shipped 2026-12-28**: `/wordtree/`, against the engine, on one device.
 - [ ] **Board squares under 44px on a phone.** Thirteen squares across a 390px phone are
       about 27px each: above WCAG 2.2's 24px target floor (a test pins it), below the
       shelf's 44px habit. Rack tiles and every button are 44px. A pinch-to-zoom or a
-      tap-to-magnify row would close the gap.
+      tap-to-magnify row would close the gap. The same fix is what a 360×640 phone needs: there
+      the board at 24px squares plus the button column is wider than the stage, so it scrolls.
 - [ ] **Typed entry.** Planned in Phase 8 and not built: type letters onto the board with
       a direction toggle. Every square and tile is a button, so the keyboard already plays
       by Tab and Enter.

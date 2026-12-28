@@ -5604,6 +5604,13 @@ dialog.signin-sheet::backdrop { background: rgba(0, 0, 0, 0.45); }
 .wt-rack-tile .wt-value { font-size: 0.75rem; right: 4px; bottom: 3px; }
 .wt-rack-tile.selected { box-shadow: 0 0 0 3px var(--wt-legal), inset 0 0 0 2px var(--wt-legal); transform: translateY(-3px); }
 .wt-rack-tile.swap { box-shadow: 0 0 0 3px var(--wt-last); }
+/* On a roomy stage the play area is no box at all: the board and the buttons
+   join the column, which reads board, status, rack, buttons. */
+.wt-play-area { display: contents; }
+.wt-board { order: 0; }
+.wt-game > .wt-status { order: 1; }
+.wt-game > .wt-rack { order: 2; }
+.wt-actions { order: 3; }
 .wt-actions {
   display: flex;
   flex-wrap: wrap;
@@ -5611,8 +5618,41 @@ dialog.signin-sheet::backdrop { background: rgba(0, 0, 0, 0.45); }
   gap: 0.4rem;
 }
 .wt-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   min-height: 44px;
   padding: 0 0.9rem;
+}
+.wt-act-icon { font-size: 1.05rem; }
+/* A short stage (a phone in landscape-ish proportions, or a small phone): the
+   board keeps its 24px floor, so the buttons move into a column beside it,
+   icon-only, with their words kept as the accessible name. */
+@container stage (max-height: 560px) {
+  .wt-game {
+    --wt-cell: clamp(1.5rem, calc(min(var(--room-w, 100vw) - 4.25rem, var(--room-h, 100vh) - 5rem) / 13), 3.4rem);
+    gap: 0.25rem;
+  }
+  .wt-play-area { display: flex; order: 0; flex-direction: row; align-items: flex-start; gap: 0.3rem; }
+  .wt-actions { flex-direction: column; flex-wrap: nowrap; gap: 0.3rem; }
+  .wt-actions button { width: 44px; padding: 0; justify-content: center; }
+  .wt-act-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .wt-status {
+    min-height: 1.25rem;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .wt-rack { min-height: 44px; }
+  .wt-rack-tile { width: 44px; height: 44px; }
 }
 .wt-acorn-picker {
   position: absolute;

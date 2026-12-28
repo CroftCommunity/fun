@@ -227,7 +227,6 @@ export function wordTreeModule(): GameModule {
   let ending = false;
   let seed = 0n;
   let level: WordTreeLevel = wordTreeLevel();
-  let toasted = false;
   let endedEarly: string | null = null;
   /** The rack slot selected to place next, or null. */
   let selected: number | null = null;
@@ -405,8 +404,23 @@ export function wordTreeModule(): GameModule {
 
   const renderActions = (v: UiView, interactive: boolean): HTMLElement => {
     const row = el("div", { class: "wt-actions" });
+    // Each button carries an icon and its words; on a short stage the column
+    // beside the board shows the icon and keeps the words as the accessible name.
+    const ICONS: Record<string, string> = {
+      "wt-play": "✓",
+      "wt-recall": "↶",
+      "wt-swap": "⇄",
+      "wt-pass": "⏭",
+      "wt-swap-confirm": "⇄",
+      "wt-swap-cancel": "✕",
+    };
     const button = (cls: string, label: string, onPress: () => void, enabled: boolean): HTMLButtonElement => {
-      const b = el("button", { type: "button", class: cls }, label);
+      const b = el(
+        "button",
+        { type: "button", class: cls, title: label },
+        el("span", { class: "wt-act-icon", "aria-hidden": "true" }, ICONS[cls] ?? "•"),
+        el("span", { class: "wt-act-label" }, label),
+      );
       b.disabled = !enabled;
       b.addEventListener("click", onPress);
       return b;
@@ -496,6 +510,11 @@ export function wordTreeModule(): GameModule {
       return p.error ?? "";
     }
     if (swapping) return "Tap the tiles to swap. Swapping ends your turn and scores nothing.";
+    // The opening tip lives here, in the reserved line, not in a toast: on a
+    // short stage a toast would sit over the rack.
+    if (!status && !v.last && v.toMove === HUMAN) {
+      return selected === null ? "Tap a tile, then a glowing square." : "Now tap a glowing square.";
+    }
     return status || narrate(v.last);
   };
 
@@ -506,19 +525,14 @@ export function wordTreeModule(): GameModule {
     const column = el(
       "div",
       { class: "wt-game" },
-      renderBoard(v, interactive && !acornAt),
+      el("div", { class: "wt-play-area" }, renderBoard(v, interactive && !acornAt), renderActions(v, interactive && !acornAt)),
       el("p", { class: "wt-status", role: "status", "aria-live": "polite" }, statusLine(v)),
       renderRack(v, interactive && !acornAt),
-      renderActions(v, interactive && !acornAt),
     );
     const tutor = renderTutor();
     if (tutor) column.append(tutor);
     if (acornAt) column.append(renderAcornPicker());
     container.replaceChildren(column);
-    if (!toasted && interactive) {
-      toasted = true;
-      frame?.toast("Tap a tile, then a glowing square. Words read left to right or top to bottom; the first one covers the star.", 6000);
-    }
     declare();
   }
 
@@ -732,7 +746,6 @@ export function wordTreeModule(): GameModule {
     endedEarly = null;
     coach = null;
     status = "";
-    toasted = true;
     clearTurn();
     seed = typeof rec.seed === "string" ? BigInt(rec.seed) : randomSeed();
     game.newGame(seed);

@@ -673,3 +673,19 @@ cross-checks, whose bugs `evaluate` filters (they cost time, not correctness).
 build, where the 400-game re-fit is skipped; the release gate's re-fit test kills them (checked by
 hand on one).
 
+### CI round 1, 2026-12-28
+
+- **Mobile WebKit's axe scan failed on WordTree** (`scrollable-region-focusable` on `.gf-stage`).
+  Measured in Chromium at the iPhone 13 viewport (390×664): the stage is 424px tall and the stacked
+  board (24px squares, WCAG 2.2's floor), status, rack and buttons needed 474, so the stage scrolled;
+  on the engine's turn nothing inside it is focusable. On a short stage (a container query on the
+  stage, never the viewport) the Play, Recall, Swap and Pass buttons now stand in a column beside the
+  board, icon-only with their words kept as accessible names, and the status line is one line. The
+  opening tip moved from a toast, which sat over the rack there, into the status line. Fits at
+  390×664, 390×844, 768×1024, 1280×720 and 1280×900; a spec now pins the 390×664 case on Chromium, and
+  axe run locally at that size is clean on the engine's turn and on yours. **Not fitting: 360×640**,
+  where 13 squares at 24px plus one 44px column are wider than the stage: filed with the phone
+  square-size item.
+- **Two Color Sort daily tests failed on every branch** on 2026-12-28: Hint cycled on that day's
+  puzzle. Fixed in this PR (see the PR's Color Sort section and `CHANGELOG.md`).
+

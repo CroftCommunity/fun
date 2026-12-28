@@ -250,3 +250,23 @@ test("the board fits a narrow phone and the rack clears the 44px tap floor", asy
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   }
 });
+
+test("on a short phone stage nothing scrolls: the buttons move beside the board", async ({ page }) => {
+  // The iPhone 13 profile's stage is 424px tall; stacked, the board, rack and
+  // buttons need about 474. The stage must not scroll (axe: a scrollable region
+  // must be keyboard-reachable, and on the engine's turn nothing in it is).
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/wordtree/?seed=7&fast=1");
+  await ready(page);
+  const m = await page.evaluate(() => {
+    const s = document.querySelector(".gf-stage")!;
+    const board = document.querySelector(".wt-board")!.getBoundingClientRect();
+    const play = document.querySelector(".wt-play")!.getBoundingClientRect();
+    return { over: s.scrollHeight - s.clientHeight, besideBoard: play.left >= board.right - 1 };
+  });
+  expect(m.over, "the stage does not scroll").toBeLessThanOrEqual(0);
+  expect(m.besideBoard, "the buttons sit beside the board").toBe(true);
+  // Their words are still their accessible names.
+  await expect(page.getByRole("button", { name: "Pass" })).toBeVisible();
+});
+
