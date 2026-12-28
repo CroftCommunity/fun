@@ -382,33 +382,98 @@ impl Board {
     }
 
     /// The squares the next tile of a play may go on, given the squares already
-    /// staged this turn: empty, unstaged, and on a line (row or column) that
-    /// holds every staged square. On an empty board the line must also hold the
-    /// Seed. Whether the finished play connects and spells words is
-    /// [`crate::play::evaluate`]'s to say; this only keeps the play one line.
+    /// staged this turn and how many tiles the rack holds (`rack_len`): empty,
+    /// unstaged, on a line (row or column) through every staged square, and
+    /// **reachable** on it. Reachable means the play could still be finished:
+    /// the tiles needed to span the staged squares and this one (squares already
+    /// holding a tile are free), plus any needed to extend the line until it
+    /// touches a tile already down (or covers the Seed, on an empty board), fit
+    /// in the rack. Whether the finished play spells words is
+    /// [`crate::play::evaluate`]'s to say.
     #[must_use]
-    pub fn next_squares(&self, staged: &[(u8, u8)]) -> Vec<(u8, u8)> {
-        if staged.len() >= RACK_SIZE {
+    pub fn next_squares(&self, staged: &[(u8, u8)], rack_len: usize) -> Vec<(u8, u8)> {
+        let budget = rack_len.min(RACK_SIZE);
+        if staged.len() >= budget {
             return Vec::new();
         }
-        let first = self.is_empty();
-        let (sr, sc) = self.layout.seed;
-        let row_ok = |r: u8| staged.iter().all(|&(sr2, _)| sr2 == r) && (!first || r == sr);
-        let col_ok = |c: u8| staged.iter().all(|&(_, sc2)| sc2 == c) && (!first || c == sc);
         let mut out = Vec::new();
         for r in 0..SIZE_U8 {
             for c in 0..SIZE_U8 {
-                let free = self.tile(r, c).is_none() && !staged.contains(&(r, c));
-                let on_line = if staged.is_empty() && !first {
-                    true
-                } else {
-                    row_ok(r) || col_ok(c)
-                };
-                if free && on_line {
+                if self.tile(r, c).is_some() || staged.contains(&(r, c)) {
+                    continue;
+                }
+                let across = staged.iter().all(|&(sr, _)| sr == r)
+                    && self.reachable(true, r, c, staged, budget);
+                let down = !across
+                    && staged.iter().all(|&(_, sc)| sc == c)
+                    && self.reachable(false, c, r, staged, budget);
+                if across || down {
                     out.push((r, c));
                 }
             }
         }
         out
+    }
+
+    /// Whether a play along one line can include `pos` and every staged square
+    /// and still be finished within `budget` tiles. `line` is the row (across)
+    /// or the column (down); positions run along it.
+    fn reachable(
+        &self,
+        across: bool,
+        line: u8,
+        pos: u8,
+        staged: &[(u8, u8)],
+        budget: usize,
+    ) -> bool {
+        let at = |p: u8| if across { (line, p) } else { (p, line) };
+        let occupied = |p: u8| p < SIZE_U8 && self.tile(at(p).0, at(p).1).is_some();
+        let mut lo = pos;
+        let mut hi = pos;
+        for &(r, c) in staged {
+            let p = if across { c } else { r };
+            lo = lo.min(p);
+            hi = hi.max(p);
+        }
+        // Every empty square from lo to hi needs a tile; staged ones already have one.
+        let filled = (lo..=hi).filter(|&p| !occupied(p)).count();
+        if filled > budget {
+            return false;
+        }
+        let spare = budget - filled;
+        let touches = |p: u8| -> bool {
+            let (r, c) = at(p);
+            let side = |dr: i8, dc: i8| {
+                let (nr, nc) = (r.checked_add_signed(dr), c.checked_add_signed(dc));
+                matches!((nr, nc), (Some(nr), Some(nc)) if self.tile(nr, nc).is_some())
+            };
+            side(-1, 0) || side(1, 0) || side(0, -1) || side(0, 1)
+        };
+        if self.is_empty() {
+            let (sr, sc) = self.layout.seed;
+            let (seed_line, seed_pos) = if across { (sr, sc) } else { (sc, sr) };
+            if seed_line != line {
+                return false;
+            }
+            let cost = if seed_pos < lo {
+                usize::from(lo - seed_pos)
+            } else {
+                usize::from(seed_pos.saturating_sub(hi))
+            };
+            return cost <= spare;
+        }
+        if (lo..=hi).any(|p| occupied(p) || touches(p)) {
+            return true;
+        }
+        // Extend outward one empty square at a time, up to the spare tiles.
+        for step in 1..=spare {
+            let step = u8::try_from(step).unwrap_or(u8::MAX);
+            let left = lo.checked_sub(step);
+            let right = hi.checked_add(step).filter(|&p| p < SIZE_U8);
+            if left.is_some_and(touches) || right.is_some_and(touches) {
+                return true;
+            }
+        }
+        false
     }
 }

@@ -128,7 +128,7 @@ fn from_rows_places_letters_and_acorns() {
 // ---- staging: where the next tile may go ---------------------------------
 
 fn glow(board: &Board, staged: &[(u8, u8)]) -> Vec<(u8, u8)> {
-    let mut v = board.next_squares(staged);
+    let mut v = board.next_squares(staged, wordtree_core::RACK_SIZE);
     v.sort_unstable();
     v
 }
@@ -145,7 +145,10 @@ fn on_an_empty_board_the_first_tile_goes_in_the_seeds_row_or_column() {
 fn on_an_empty_board_a_staged_tile_off_the_seeds_column_fixes_the_row() {
     let board = Board::new(plain_layout());
     let g = glow(&board, &[(6, 3)]);
-    assert_eq!(g.len(), 12);
+    // Row 6 only, and only where seven tiles can still span the staged tile,
+    // the new one and the Seed: columns 0..=2 and 4..=9, not 10..=12.
+    let cols: Vec<u8> = g.iter().map(|&(_, c)| c).collect();
+    assert_eq!(cols, [0, 1, 2, 4, 5, 6, 7, 8, 9]);
     assert!(g.iter().all(|&(r, _)| r == 6));
     assert!(!g.contains(&(6, 3)), "a staged square is not offered again");
 }
@@ -156,8 +159,12 @@ fn one_staged_tile_allows_its_row_and_column() {
     rows[6].replace_range(4..8, "tree");
     let board = Board::from_rows(plain_layout(), &rows).expect("valid");
     let g = glow(&board, &[(5, 5)]);
-    // Row 5 and column 5, minus the staged square and the occupied (6,5).
-    assert_eq!(g.len(), 12 + 11);
+    // Row 5 within seven tiles of (5,5): columns 0..=11 less 5, eleven squares.
+    // Column 5: rows 0..=4 above, and 7..=12 below, where the r already on the
+    // board fills one square of the line for free: eleven squares.
+    assert_eq!(g.len(), 11 + 11);
+    assert!(!g.contains(&(5, 12)), "eight tiles away");
+    assert!(g.contains(&(12, 5)), "the existing r saves a tile");
     assert!(!g.contains(&(6, 5)), "an occupied square never glows");
 }
 
@@ -170,6 +177,52 @@ fn two_staged_tiles_fix_the_line() {
     assert!(g.iter().all(|&(_, c)| c == 5));
     assert_eq!(g.len(), 13 - 3);
     assert!(glow(&board, &[(5, 5), (7, 6)]).is_empty(), "not in a line");
+}
+
+#[test]
+fn a_square_that_cannot_reach_a_tile_is_not_offered() {
+    let mut rows = vec![".".repeat(SIZE); SIZE];
+    rows[6].replace_range(4..8, "tree");
+    let board = Board::from_rows(plain_layout(), &rows).expect("valid");
+    let g = glow(&board, &[]);
+    // A corner shares no line with "tree" and no tile is beside its row or column.
+    assert!(!g.contains(&(0, 0)));
+    // The ends of row 6 reach "tree" with four and five tiles.
+    assert!(g.contains(&(6, 0)) && g.contains(&(6, 12)));
+    // Above the word: one tile touches it.
+    assert!(g.contains(&(5, 5)));
+    // Two rows up, a column play down onto the word still reaches it.
+    assert!(g.contains(&(0, 5)), "six tiles down column 5 touch the r");
+    // Off the word's rows and columns, but a column play up to (6,3) lands
+    // beside the t: offered. Row 4 and column 0 touch nothing: not offered.
+    assert!(g.contains(&(8, 3)));
+    assert!(!g.contains(&(4, 0)));
+}
+
+#[test]
+fn a_short_rack_shortens_the_reach() {
+    let board = Board::new(plain_layout());
+    // Two tiles left: on an empty board, only squares within one of the Seed.
+    let mut g = board.next_squares(&[], 2);
+    g.sort_unstable();
+    assert_eq!(g, [(5, 6), (6, 5), (6, 6), (6, 7), (7, 6)]);
+    assert!(
+        board.next_squares(&[(6, 6), (6, 7)], 2).is_empty(),
+        "the rack is used up"
+    );
+}
+
+#[test]
+fn the_last_tile_of_a_full_rack_is_still_offered() {
+    // Six staged across the Seed's row; the seventh completes a seven-tile play.
+    let board = Board::new(plain_layout());
+    let staged: Vec<(u8, u8)> = (0..6).map(|c| (6, c)).collect();
+    assert_eq!(
+        board.next_squares(&staged, wordtree_core::RACK_SIZE),
+        [(6, 6)]
+    );
+    // With one tile fewer in the rack there is nothing left to place.
+    assert!(board.next_squares(&staged, 6).is_empty());
 }
 
 #[test]

@@ -216,3 +216,34 @@ fn brute_force_agrees_on_one_small_position_in_debug_too() {
     let v = with_rack(v, letters);
     assert_eq!(generated(&v), brute(&v));
 }
+
+#[test]
+fn the_glow_never_hides_a_legal_play() {
+    // For every play the generator finds, staging its tiles one at a time (in
+    // line order, and in reverse) finds each next square offered by the core.
+    let mut checked = 0;
+    for seed in 0..3 {
+        for v in positions(seed, 8) {
+            let board = board_of(&v);
+            for c in generate(&v) {
+                let Move::Play(ps) = &c.mv else { continue };
+                let mut order: Vec<(u8, u8)> = ps.iter().map(|p| (p.row, p.col)).collect();
+                order.sort_unstable();
+                for seq in [order.clone(), order.iter().rev().copied().collect()] {
+                    let mut staged = Vec::new();
+                    for sq in seq {
+                        let offered = board.next_squares(&staged, v.rack.len());
+                        assert!(
+                            offered.contains(&sq),
+                            "{} hides {sq:?} after {staged:?}",
+                            c.code
+                        );
+                        staged.push(sq);
+                    }
+                }
+                checked += 1;
+            }
+        }
+    }
+    assert!(checked > 1_000, "only {checked} plays checked");
+}
